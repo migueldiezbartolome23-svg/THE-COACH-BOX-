@@ -471,6 +471,18 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .tp-bt .tp-token{--tk:44px;position:static;transform:none;width:44px;height:44px;font-size:22px;cursor:pointer;}
 .tp-bt small{font-size:11px;font-weight:600;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
+.vid-media{width:100%;border-radius:12px;background:#000;display:block;max-height:46vh;}
+.vid-iframe{width:100%;aspect-ratio:16/9;border:none;border-radius:12px;background:#000;}
+.vid-ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+.vid-ctrl button{flex:1;min-width:56px;padding:10px 6px;font-size:13px;}
+.vid-ctrl button.on{background:var(--navy);color:#fff;}
+.vid-marca{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid var(--border);}
+.vid-marca:first-of-type{border-top:none;}
+.vid-t{font-family:'Oswald',sans-serif;font-weight:600;color:var(--red);min-width:46px;font-size:15px;}
+.vid-marca .vm-main{flex:1;min-width:0;font-size:13px;color:var(--text);}
+.vid-marca .vm-main b{display:inline-block;background:#EEF1F8;color:var(--navy);border-radius:20px;padding:1px 9px;font-size:11px;margin-bottom:2px;}
+.vid-aviso{background:#FFF8EC;border:1px solid #F2DDB0;border-radius:10px;padding:8px 10px;font-size:12px;color:#7A4A00;margin:8px 0;}
+
 @media (min-width:700px){
   .bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0;border-left:1px solid var(--border);border-right:1px solid var(--border);}
 }
@@ -757,6 +769,14 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
   </div>
   <div class="ficha-body" id="sorteoBody"></div>
 </div>
+<div id="videoPage" class="ficha-page hidden">
+  <div class="ficha-top">
+    <button type="button" class="ficha-back" onclick="cerrarVideoVisor()">← Volver</button>
+    <strong id="videoTitulo">Vídeo</strong>
+    <div class="crest" style="margin-left:auto"><img src="logo-mark.png" alt=""></div>
+  </div>
+  <div class="ficha-body" id="videoBody"></div>
+</div>
 <div id="bpPage" class="ficha-page hidden">
   <div class="ficha-top">
     <button type="button" class="ficha-back" onclick="cerrarBpVisor()">← Volver</button>
@@ -780,7 +800,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/11/2026 - 12:00 The Coach Box';
+const APP_VERSION = '26/11/2026 - 12:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1587,6 +1607,7 @@ function abrirAccionesPartido(id){
       <button type="button" class="btn-small" onclick="abrirModalConvocatoria('${p.id}')">Convocatoria</button>
       <button type="button" class="btn-small" onclick="abrirModalAlineacion('${p.id}')">Alineación</button>
       <button type="button" class="btn-small" onclick="abrirModalBPPartido('${p.id}')">Balón parado</button>
+      <button type="button" class="btn-small" onclick="abrirModalVideos('${p.id}')">🎥 Vídeos</button>
       <button type="button" class="btn-small" onclick="abrirModalResultado('${p.id}')">Resultado</button>
       <button type="button" class="btn-small" onclick="abrirModalPartido('${p.id}')">Cambiar fecha y datos</button>
       <button type="button" class="btn-small" onclick="generarConvocatoriaPDF('${p.id}')">PDF convocatoria</button>
@@ -1625,6 +1646,7 @@ function renderMinutosTab(){
           <button class="btn-small" onclick="abrirModalConvocatoria('${p.id}')">Convocatoria</button>
           <button class="btn-small" onclick="abrirModalAlineacion('${p.id}')">Alineación</button>
           <button class="btn-small" onclick="abrirModalBPPartido('${p.id}')">Balón parado</button>
+          <button class="btn-small" onclick="abrirModalVideos('${p.id}')">🎥 Vídeos</button>
           <button class="btn-small" onclick="abrirModalResultado('${p.id}')">Resultado</button>
           <button class="icon-btn" onclick="abrirModalPartido('${p.id}')">✎</button>
           <button class="icon-btn" onclick="generarConvocatoriaPDF('${p.id}')">PDF</button>
@@ -2235,6 +2257,7 @@ window.addEventListener('hashchange', () => {
   if(location.hash !== '#ficha' && fichaAbierta()) ocultarFicha();
   if(location.hash !== '#sorteo' && sorteoAbierto()) ocultarSorteo();
   if(location.hash !== '#jugada' && bpVisorAbierto()) ocultarBpVisor();
+  if(location.hash !== '#video' && videoVisorAbierto()) ocultarVideoVisor();
 });
 
 /* Sección "Partido a partido" de la ficha: una fila por partido ya jugado, con el estado
@@ -3536,6 +3559,239 @@ function renderSancionesPendientes(){
     const j = state.jugadores.find(x => x.id === m.jugadorId);
     return `<div class="mj-sanc" style="margin-top:8px"><span><strong>${j ? escapeHtml(j.dorsal + ' · ' + formatName(j.nombre)) : '—'}</strong> — ${escapeHtml(m.sancion.texto)}<br><span class="muted small">${escapeHtml(m.motivo)} · ${formatDateShort(m.fecha)}</span></span><button type="button" onclick="toggleSancionCumplida('${m.id}')">✓ Cumplida</button></div>`;
   }).join('');
+}
+
+/* ===================== VÍDEOS DEL PARTIDO (enlaces o archivo en este dispositivo + jugadas marcadas) ===================== */
+const VID_ETIQUETAS = ['Gol a favor','Gol en contra','Ocasión','Error','Balón parado','Presión','Transición','Salida de balón','A mejorar','A destacar'];
+function fmtT(s){ s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); }
+function parseT(txt){
+  txt = String(txt || '').trim(); if(!txt) return null;
+  const p = txt.split(':').map(Number);
+  if(p.some(n => isNaN(n))) return null;
+  return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : (p.length === 2 ? p[0] * 60 + p[1] : p[0]);
+}
+function videosDe(p){ return Array.isArray(p.videos) ? p.videos : Object.values(p.videos || {}); }
+function marcasDe(v){ return (Array.isArray(v.marcas) ? v.marcas : Object.values(v.marcas || {})).slice().sort((a, b) => a.t - b.t); }
+/* Los archivos de vídeo pesan mucho: se guardan en el propio dispositivo (IndexedDB), no en la nube. */
+function idbAbrir(){ return new Promise((res, rej) => { const r = indexedDB.open('coachbox_videos', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGuardar(id, blob){ const db = await idbAbrir(); return new Promise((res, rej) => { const tx = db.transaction('v', 'readwrite'); tx.objectStore('v').put(blob, id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
+async function idbLeer(id){ const db = await idbAbrir(); return new Promise((res, rej) => { const rq = db.transaction('v').objectStore('v').get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); }); }
+async function idbBorrar(id){ try{ const db = await idbAbrir(); await new Promise((res, rej) => { const tx = db.transaction('v', 'readwrite'); tx.objectStore('v').delete(id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }catch(e){} }
+function videoEmbed(url){
+  let m;
+  if((m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/))) return {tipo:'yt', id:m[1]};
+  if((m = String(url).match(/vimeo\.com\/(?:video\/)?(\d+)/))) return {tipo:'vimeo', id:m[1]};
+  if((m = String(url).match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return {tipo:'drive', id:m[1]};
+  return null;
+}
+function embedSrc(e, start){
+  if(e.tipo === 'yt') return `https://www.youtube-nocookie.com/embed/${e.id}?rel=0&playsinline=1&start=${start || 0}${start ? '&autoplay=1' : ''}`;
+  if(e.tipo === 'vimeo') return `https://player.vimeo.com/video/${e.id}${start ? '#t=' + start + 's' : ''}`;
+  return `https://drive.google.com/file/d/${e.id}/preview`;
+}
+async function guardarPartidoVideos(pid){
+  const p = state.partidos.find(x => x.id === pid);
+  if(p) await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: p});
+}
+function abrirModalVideos(pid){ openModal(''); renderModalVideos(pid); }
+function renderModalVideos(pid){
+  const p = state.partidos.find(x => x.id === pid);
+  const cont = document.getElementById('modalContent');
+  if(!p || !cont) return;
+  const vs = videosDe(p);
+  cont.innerHTML = `
+    <h3>🎥 Vídeos · ${escapeHtml(p.rival || 'Partido')}</h3>
+    <p class="hint">Guarda el enlace de la grabación (Xbot Cloud, YouTube, Drive…) para revisarla en la charla y marca las jugadas importantes. También puedes subir el archivo desde el móvil, pero ese se queda solo en este dispositivo.</p>
+    ${vs.length ? vs.map(v => `
+      <div class="list-row">
+        <span class="list-name">${escapeHtml(v.titulo)}<br><span class="muted small">${v.tipo === 'local' ? '📱 En este dispositivo' : '🔗 Enlace'} · ${marcasDe(v).length} jugada${marcasDe(v).length === 1 ? '' : 's'} marcada${marcasDe(v).length === 1 ? '' : 's'}</span></span>
+        <div class="row-actions"><button type="button" class="btn-small" onclick="verVideo('${pid}','${v.id}')">▶ Ver</button><button type="button" class="icon-btn danger" onclick="borrarVideo('${pid}','${v.id}')">🗑</button></div>
+      </div>`).join('') : '<p class="hint">Todavía no hay vídeos en este partido.</p>'}
+    <div class="mf-label">Añadir enlace</div>
+    <label>Título<input type="text" id="vidTitulo" placeholder="Ej: Partido completo, 2.ª parte…"></label>
+    <label>Enlace<input type="url" id="vidUrl" placeholder="https://..."></label>
+    <button type="button" class="btn-primary" style="width:100%" onclick="anadirVideoLink('${pid}')">Añadir enlace</button>
+    <div class="mf-label">O subir desde el móvil</div>
+    <label>Archivo de vídeo<input type="file" accept="video/*" id="vidArchivo"></label>
+    <button type="button" class="btn-secondary" style="width:100%" id="vidSubirBtn" onclick="anadirVideoLocal('${pid}')">Subir vídeo a este dispositivo</button>
+    <div class="modal-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Cerrar</button></div>`;
+}
+async function anadirVideoLink(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const titulo = document.getElementById('vidTitulo').value.trim() || 'Partido';
+  const url = document.getElementById('vidUrl').value.trim();
+  if(!/^https?:\/\//i.test(url)){ showToast('Pega un enlace que empiece por https://'); return; }
+  p.videos = [...videosDe(p), {id:uid(), titulo, tipo:'link', url, marcas:[]}];
+  await guardarPartidoVideos(pid);
+  renderModalVideos(pid);
+  showToast('Vídeo añadido.');
+}
+async function anadirVideoLocal(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const f = document.getElementById('vidArchivo').files[0];
+  if(!f){ showToast('Elige un vídeo primero.'); return; }
+  const btn = document.getElementById('vidSubirBtn'); btn.disabled = true; btn.textContent = 'Guardando…';
+  const id = uid();
+  try{
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    await idbGuardar(id, f);
+  }catch(e){
+    console.error(e); btn.disabled = false; btn.textContent = 'Subir vídeo a este dispositivo';
+    showToast('No cabe en este dispositivo. Usa un enlace (Xbot Cloud, YouTube, Drive…).'); return;
+  }
+  p.videos = [...videosDe(p), {id, titulo: (f.name || 'Vídeo').replace(/\.[^.]+$/, ''), tipo:'local', archivo:f.name || '', size:f.size || 0, marcas:[]}];
+  await guardarPartidoVideos(pid);
+  renderModalVideos(pid);
+  showToast('Vídeo guardado en este dispositivo.');
+}
+async function borrarVideo(pid, vid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const v = videosDe(p).find(x => x.id === vid); if(!v) return;
+  if(!confirm(`¿Borrar «${v.titulo}» y sus jugadas marcadas?`)) return;
+  if(v.tipo === 'local') await idbBorrar(vid);
+  p.videos = videosDe(p).filter(x => x.id !== vid);
+  await guardarPartidoVideos(pid);
+  renderModalVideos(pid);
+}
+let videoVisor = null;
+let videoBlobUrl = null;
+function videoVisorAbierto(){ return !document.getElementById('videoPage').classList.contains('hidden'); }
+async function verVideo(pid, vid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const v = videosDe(p).find(x => x.id === vid); if(!v) return;
+  if(videoBlobUrl){ URL.revokeObjectURL(videoBlobUrl); videoBlobUrl = null; }
+  videoVisor = {pid, vid, repaso: null, embed: v.tipo === 'link' ? videoEmbed(v.url) : null};
+  let media = '', ctrl = '';
+  if(v.tipo === 'local'){
+    let blob = null;
+    try{ blob = await idbLeer(vid); }catch(e){ console.error(e); }
+    if(!blob){
+      media = `<div class="vid-aviso">Este vídeo no está en este dispositivo (se subió desde otro). Sus jugadas marcadas sí se ven, pero para reproducirlo tienes que subir el archivo aquí o usar un enlace.</div>`;
+    } else {
+      videoBlobUrl = URL.createObjectURL(blob);
+      media = `<video id="vidEl" class="vid-media" src="${videoBlobUrl}" controls playsinline preload="metadata"></video>`;
+      ctrl = `<div class="vid-ctrl">
+          <button type="button" class="btn-secondary" onclick="videoSkip(-10)">⏪ 10 s</button>
+          <button type="button" class="btn-secondary" onclick="videoSkip(10)">10 s ⏩</button>
+          ${[0.5, 1, 1.5, 2].map(r => `<button type="button" class="btn-secondary ${r === 1 ? 'on' : ''}" data-r="${r}" onclick="videoVel(${r})">${r}×</button>`).join('')}
+        </div>
+        <button type="button" class="btn-primary" style="width:100%;margin-bottom:10px" id="vidRepasoBtn" onclick="videoRepasar()">▶ Repasar las jugadas marcadas</button>
+        <p class="hint" id="vidRepasoInfo" style="display:none;margin:0 0 10px"></p>`;
+    }
+  } else if(videoVisor.embed){
+    media = `<iframe id="vidIframe" class="vid-iframe" src="${embedSrc(videoVisor.embed, 0)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      <p class="hint" style="margin:8px 0 0">Si no se reproduce aquí, <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener">ábrelo en su página</a>.</p>`;
+  } else {
+    media = `<a class="btn-primary" style="display:block;text-align:center;text-decoration:none;padding:16px" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">▶ Abrir el vídeo</a>
+      <div class="vid-aviso">Este enlace se abre fuera de la app. Al marcar jugadas apunta el minuto a mano (mm:ss).</div>`;
+  }
+  const manual = !(v.tipo === 'local' && document.createElement('video'));
+  document.getElementById('videoTitulo').textContent = v.titulo;
+  document.getElementById('videoBody').innerHTML = `
+    ${media}${ctrl}
+    <div class="bp-jug">
+      <h4>📌 Marcar jugada</h4>
+      <div class="form-grid">
+        <label>Tipo<select id="vidEtiqueta">${VID_ETIQUETAS.map(t => `<option>${t}</option>`).join('')}</select></label>
+        <label id="vidTiempoWrap" style="${v.tipo === 'local' && videoBlobUrl ? 'display:none' : ''}">Minuto (mm:ss)<input type="text" id="vidTiempo" inputmode="numeric" placeholder="12:30"></label>
+      </div>
+      <label>Nota (opcional)<input type="text" id="vidNota" placeholder="Qué quieres comentar en la charla"></label>
+      <button type="button" class="btn-secondary" style="width:100%" onclick="videoMarcar()">${v.tipo === 'local' && videoBlobUrl ? '📌 Marcar en el minuto actual' : '📌 Guardar jugada'}</button>
+    </div>
+    <div class="bp-jug"><h4>Jugadas marcadas</h4><div id="vidMarcas"></div></div>`;
+  closeModal();
+  renderVideoMarcas();
+  const pg = document.getElementById('videoPage');
+  pg.classList.remove('hidden'); pg.scrollTop = 0;
+  document.body.classList.add('ficha-open');
+  if(location.hash !== '#video') location.hash = 'video';
+}
+function cerrarVideoVisor(){ if(location.hash === '#video') history.back(); else ocultarVideoVisor(); }
+function ocultarVideoVisor(){
+  videoRepasoParar();
+  document.getElementById('videoPage').classList.add('hidden');
+  document.getElementById('videoBody').innerHTML = '';
+  document.body.classList.remove('ficha-open');
+  if(videoBlobUrl){ URL.revokeObjectURL(videoBlobUrl); videoBlobUrl = null; }
+  videoVisor = null;
+}
+function videoActual(){
+  if(!videoVisor) return null;
+  const p = state.partidos.find(x => x.id === videoVisor.pid); if(!p) return null;
+  const v = videosDe(p).find(x => x.id === videoVisor.vid); return v ? {p, v} : null;
+}
+function renderVideoMarcas(){
+  const el = document.getElementById('vidMarcas'); const a = videoActual();
+  if(!el || !a) return;
+  const ms = marcasDe(a.v);
+  el.innerHTML = ms.length ? ms.map(m => `
+    <div class="vid-marca">
+      <span class="vid-t">${fmtT(m.t)}</span>
+      <div class="vm-main"><b>${escapeHtml(m.etiqueta || 'Jugada')}</b>${m.nota ? `<br>${escapeHtml(m.nota)}` : ''}</div>
+      <button type="button" class="btn-small" onclick="videoSaltar(${m.t})">▶</button>
+      <button type="button" class="icon-btn danger" onclick="videoBorrarMarca('${m.id}')">🗑</button>
+    </div>`).join('') : '<p class="hint" style="margin:0">Todavía no has marcado ninguna jugada.</p>';
+}
+async function videoMarcar(){
+  const a = videoActual(); if(!a) return;
+  const el = document.getElementById('vidEl');
+  let t;
+  if(el){ t = Math.floor(el.currentTime); }
+  else { t = parseT(document.getElementById('vidTiempo').value); if(t === null){ showToast('Escribe el minuto como mm:ss, por ejemplo 12:30.'); return; } }
+  const marca = {id:uid(), t, etiqueta: document.getElementById('vidEtiqueta').value, nota: document.getElementById('vidNota').value.trim()};
+  a.v.marcas = [...marcasDe(a.v), marca];
+  document.getElementById('vidNota').value = '';
+  if(!el) document.getElementById('vidTiempo').value = '';
+  renderVideoMarcas();
+  showToast(`Jugada marcada en ${fmtT(t)}.`);
+  await guardarPartidoVideos(a.p.id);
+}
+async function videoBorrarMarca(mid){
+  const a = videoActual(); if(!a) return;
+  a.v.marcas = marcasDe(a.v).filter(m => m.id !== mid);
+  renderVideoMarcas();
+  await guardarPartidoVideos(a.p.id);
+}
+function videoSaltar(t){
+  const el = document.getElementById('vidEl');
+  if(el){ videoRepasoParar(); el.currentTime = t; el.play().catch(() => {}); return; }
+  const fr = document.getElementById('vidIframe');
+  if(fr && videoVisor && videoVisor.embed){ fr.src = embedSrc(videoVisor.embed, t); return; }
+  showToast(`Ve al minuto ${fmtT(t)} del vídeo.`);
+}
+function videoSkip(d){ const el = document.getElementById('vidEl'); if(el) el.currentTime = Math.max(0, el.currentTime + d); }
+function videoVel(r){
+  const el = document.getElementById('vidEl'); if(el) el.playbackRate = r;
+  document.querySelectorAll('.vid-ctrl [data-r]').forEach(b => b.classList.toggle('on', Number(b.dataset.r) === r));
+}
+/* Repasa las jugadas marcadas una tras otra (5 s antes y 10 s después de cada una): pensado para la charla. */
+function videoRepasar(){
+  const a = videoActual(), el = document.getElementById('vidEl');
+  if(!a || !el) return;
+  const ms = marcasDe(a.v);
+  if(!ms.length){ showToast('Marca alguna jugada primero.'); return; }
+  videoRepasoParar();
+  let i = 0;
+  const info = document.getElementById('vidRepasoInfo'), btn = document.getElementById('vidRepasoBtn');
+  btn.textContent = '⏹ Parar el repaso'; btn.onclick = videoRepasoParar; info.style.display = 'block';
+  const ir = () => {
+    const m = ms[i];
+    info.innerHTML = `Jugada ${i + 1} de ${ms.length} · <strong>${escapeHtml(m.etiqueta || '')}</strong> (${fmtT(m.t)})${m.nota ? ' — ' + escapeHtml(m.nota) : ''}`;
+    el.currentTime = Math.max(0, m.t - 5); el.play().catch(() => {});
+  };
+  videoVisor.repaso = () => {
+    if(el.currentTime >= ms[i].t + 10){ i++; if(i >= ms.length){ videoRepasoParar(); showToast('Repaso terminado.'); return; } ir(); }
+  };
+  el.addEventListener('timeupdate', videoVisor.repaso);
+  ir();
+}
+function videoRepasoParar(){
+  const el = document.getElementById('vidEl');
+  if(videoVisor && videoVisor.repaso && el){ el.removeEventListener('timeupdate', videoVisor.repaso); el.pause(); }
+  if(videoVisor) videoVisor.repaso = null;
+  const btn = document.getElementById('vidRepasoBtn'), info = document.getElementById('vidRepasoInfo');
+  if(btn){ btn.textContent = '▶ Repasar las jugadas marcadas'; btn.onclick = videoRepasar; }
+  if(info) info.style.display = 'none';
 }
 
 /* ===================== MULTAS ===================== */
