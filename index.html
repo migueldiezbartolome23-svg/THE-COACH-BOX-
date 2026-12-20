@@ -483,6 +483,16 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .vid-marca .vm-main b{display:inline-block;background:#EEF1F8;color:var(--navy);border-radius:20px;padding:1px 9px;font-size:11px;margin-bottom:2px;}
 .vid-aviso{background:#FFF8EC;border:1px solid #F2DDB0;border-radius:10px;padding:8px 10px;font-size:12px;color:#7A4A00;margin:8px 0;}
 
+.cal-res{font-size:9.5px;font-weight:700;border-radius:6px;padding:0 5px;margin-top:1px;line-height:1.45;background:rgba(255,255,255,.3);color:#fff;}
+.cal-res.win{background:#1E8E4E;color:#fff;} .cal-res.draw{background:#F4B400;color:#222;} .cal-res.loss{background:#1c1c1e;color:#fff;}
+.cal-resumen{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.5;}
+.cal-resumen b{color:var(--navy);}
+.prev-box{background:#EEF1F8;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45;color:var(--text);}
+.prev-box .prev-t{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--navy);font-size:12.5px;display:block;margin-bottom:3px;}
+.prev-res{display:inline-block;font-weight:700;border-radius:6px;padding:0 7px;font-size:12px;background:#d8dce6;color:#222;}
+.prev-res.win{background:#1E8E4E;color:#fff;} .prev-res.draw{background:#F4B400;color:#222;} .prev-res.loss{background:#1c1c1e;color:#fff;}
+.prev-line{display:block;margin-top:2px;}
+
 @media (min-width:700px){
   .bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0;border-left:1px solid var(--border);border-right:1px solid var(--border);}
 }
@@ -533,6 +543,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
           </div>
           <div class="cal-dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
           <div class="cal-days" id="calDays"></div>
+          <div class="cal-resumen" id="calResumen"></div>
           <div class="cal-legend">
             <span><i class="dot dot-entreno"></i>Entreno</span>
             <span><i class="dot dot-partido"></i>Partido (toca para abrir)</span>
@@ -800,7 +811,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '26/11/2026 - 12:00 The Coach Box';
+const APP_VERSION = '27/11/2026 - 12:30 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1573,11 +1584,21 @@ function renderCalendario(){
     const delDia = partidosPorFecha[fechaISO] || [];
     const partido = delDia[0];
     let cls = 'cal-day', label = '';
-    if(partido){ cls += ' cal-partido'; label = `<span class="cal-tag">${escapeHtml(partido.rival||'Partido')}${delDia.length>1?` +${delDia.length-1}`:''}</span>`; }
+    if(partido){ cls += ' cal-partido'; label = `<span class="cal-tag">${escapeHtml(partido.rival||'Partido')}${delDia.length>1?` +${delDia.length-1}`:''}</span>${partido.resultado ? `<span class="cal-res ${claseResultado(partido)}">${escapeHtml(partido.resultado)}</span>` : ''}`; }
     else if(diasEntreno.includes(weekday)){ cls += ' cal-entreno'; }
     html += `<div class="${cls}" ${partido?`onclick="abrirPartidosDia('${fechaISO}')"`:''}><span class="cal-num">${day}</span>${label}</div>`;
   }
   document.getElementById('calDays').innerHTML = html;
+  const delMes = state.partidos.filter(p => p.fecha && p.fecha.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`) && parseResultado(p));
+  const res = document.getElementById('calResumen');
+  if(res){
+    if(!delMes.length) res.innerHTML = '';
+    else {
+      let g = 0, e = 0, pe = 0, gf = 0, gc = 0;
+      delMes.forEach(p => { const r = parseResultado(p); gf += r.f; gc += r.c; if(r.f > r.c) g++; else if(r.f < r.c) pe++; else e++; });
+      res.innerHTML = `Resultados de ${meses[month].toLowerCase()}: <b>${delMes.length}</b> partido${delMes.length === 1 ? '' : 's'} · <b>${g}</b> ganado${g === 1 ? '' : 's'} · <b>${e}</b> empate${e === 1 ? '' : 's'} · <b>${pe}</b> perdido${pe === 1 ? '' : 's'} · goles <b>${gf}</b> a favor, <b>${gc}</b> en contra`;
+    }
+  }
 }
 
 /* Al tocar un día con partido en el calendario: mismas acciones que en la lista */
@@ -1603,6 +1624,7 @@ function abrirAccionesPartido(id){
   openModal(`
     <h3>${jornadaTxt}${escapeHtml(p.rival || 'Partido')}</h3>
     <p class="hint">${escapeHtml(detalles)}</p>
+    ${previoHtml(partidoAnteriorContra(p.rival, p.fecha, p.id), true)}
     <div class="acciones-grid">
       <button type="button" class="btn-small" onclick="abrirModalConvocatoria('${p.id}')">Convocatoria</button>
       <button type="button" class="btn-small" onclick="abrirModalAlineacion('${p.id}')">Alineación</button>
@@ -1641,6 +1663,7 @@ function renderMinutosTab(){
         <div class="partido-info">
           <strong>${jornadaTxt}${escapeHtml(p.rival || 'Rival por definir')}${resultadoTxt}</strong>
           <span class="muted">${formatDateShort(p.fecha)} · ${p.duracion} min · ${nConv} convocados${localTxt}${formacionTxt}${amistosoTxt}</span>
+          ${(() => { if(p.resultado) return ''; const pv = partidoAnteriorContra(p.rival, p.fecha, p.id); return pv ? `<span class="muted small" style="display:block;margin-top:3px">↩ Último contra ellos (${formatDateShort(pv.fecha)}): ${pv.resultado ? `<span class="prev-res ${claseResultado(pv)}">${escapeHtml(pv.resultado)}</span>` : 'sin resultado'}${pv.notas ? ' · 📝 ' + escapeHtml(pv.notas.length > 70 ? pv.notas.slice(0, 70) + '…' : pv.notas) : ''}</span>` : ''; })()}
         </div>
         <div class="row-actions">
           <button class="btn-small" onclick="abrirModalConvocatoria('${p.id}')">Convocatoria</button>
@@ -1663,13 +1686,15 @@ function renderMinutosTab(){
 }
 
 function abrirModalPartido(id){
+  window.__mPartId = id || '';
   const p = id ? state.partidos.find(x => x.id === id) : null;
   const formaciones = ['4-3-3','4-2-3-1','4-4-2','3-5-2','3-4-3','5-3-2','4-1-4-1'];
   openModal(`
     <h3>${p ? 'Editar partido' : 'Nuevo partido'}</h3>
-    <label>Rival<input type="text" id="mPartRival" placeholder="Nombre del equipo rival" value="${p?escapeHtml(p.rival||''):''}"></label>
+    <label>Rival<input type="text" id="mPartRival" placeholder="Nombre del equipo rival" value="${p?escapeHtml(p.rival||''):''}" oninput="mPartPrevioActualizar()"></label>
+    <div id="mPartPrevio"></div>
     <div class="form-grid">
-      <label>Fecha<input type="date" id="mPartFecha" value="${p?p.fecha:todayISO()}"></label>
+      <label>Fecha<input type="date" id="mPartFecha" value="${p?p.fecha:todayISO()}" onchange="mPartPrevioActualizar()"></label>
       <label>Hora citación<input type="time" id="mPartHora" value="${p?(p.hora||''):''}"></label>
     </div>
     <div class="form-grid">
@@ -1693,10 +1718,12 @@ function abrirModalPartido(id){
       </select></label>
     </div>
     <label>Resultado (opcional)<input type="text" id="mPartResultado" placeholder="Ej: 3-1" value="${p?escapeHtml(p.resultado||''):''}"></label>
+    <label>Notas del partido (opcional)<textarea id="mPartNotas" rows="3" placeholder="Cómo juegan, qué funcionó, qué recordar la próxima vez">${p?escapeHtml(p.notas||''):''}</textarea></label>
     <div class="modal-actions">
       <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
       <button class="btn-primary" onclick="guardarPartido('${id||''}')">${p?'Guardar cambios':'Crear partido'}</button>
     </div>`);
+  mPartPrevioActualizar();
 }
 async function guardarPartido(id){
   const rival = document.getElementById('mPartRival').value.trim();
@@ -1710,15 +1737,16 @@ async function guardarPartido(id){
   const competicion = document.getElementById('mPartCompeticion').value.trim();
   const formacion = document.getElementById('mPartFormacion').value;
   const resultado = document.getElementById('mPartResultado').value.trim();
+  const notas = document.getElementById('mPartNotas').value.trim();
   if(!fecha){ showToast('Indica la fecha del partido.'); return; }
   let partidoFinal;
   if(id){
     const p = state.partidos.find(x => x.id === id);
-    Object.assign(p, {rival, fecha, hora, duracion, jornada, local, competicion, formacion, resultado});
+    Object.assign(p, {rival, fecha, hora, duracion, jornada, local, competicion, formacion, resultado, notas});
     aplicarMinutosAutomaticos(p);
     partidoFinal = p;
   } else {
-    partidoFinal = {id:uid(), rival, fecha, hora, duracion, jornada, local, competicion, formacion, resultado, imagenConvocatoria:null, convocatoria:{}};
+    partidoFinal = {id:uid(), rival, fecha, hora, duracion, jornada, local, competicion, formacion, resultado, notas, imagenConvocatoria:null, convocatoria:{}};
     state.jugadores.forEach(j => { partidoFinal.convocatoria[j.id] = {convocado:false, condicion:null, minutos:0}; });
     state.partidos.push(partidoFinal);
   }
@@ -1806,6 +1834,8 @@ function abrirModalResultado(id){
       <label>C.D. San Pedro<input type="number" id="mResFavor" min="0" inputmode="numeric" value="${favor}"></label>
       <label>${escapeHtml(p.rival || 'Rival')}<input type="number" id="mResContra" min="0" inputmode="numeric" value="${contra}"></label>
     </div>
+
+    <label>Notas del partido (para recordarlas la próxima vez que os enfrentéis)<textarea id="mResNotas" rows="3" placeholder="Cómo juegan, qué funcionó, qué corregir">${escapeHtml(p.notas || '')}</textarea></label>
 
     <h4 class="res-sub">Cambios del partido</h4>
     <div id="resCambios"></div>
@@ -1936,6 +1966,7 @@ async function guardarResultado(id){
   if((favor === '') !== (contra === '')){ showToast('Rellena los goles de los dos equipos.'); return; }
   const R = window.__res;
   p.resultado = favor === '' ? '' : `${parseInt(favor,10)}-${parseInt(contra,10)}`;
+  p.notas = (document.getElementById('mResNotas').value || '').trim();
   p.sustituciones = R.subs.map(c => ({minuto:Number(c.minuto)||0, sale:c.sale, entra:c.entra}));
   if(p.resultado || p.sustituciones.length) p.jugado = true;
   const auto = calcularMinutosAuto(p, p.sustituciones);
@@ -2059,6 +2090,8 @@ async function guardarConvocatoria(partidoId){
   showToast('Convocatoria guardada.');
 }
 
+/* Un partido cuenta como "ya jugado" si tiene resultado/cambios, o si su fecha ya pasó. Los que faltan por jugar no cuentan. */
+function partidoYaJugado(p){ return partidoJugado(p) || (!!p.fecha && p.fecha < todayISO()); }
 function partidosParaEstadisticas(){
   return state.partidos.filter(p => p.competicion !== 'Amistoso');
 }
@@ -2068,7 +2101,7 @@ function computeStats(){
     let minutos=0, titular=0, suplente=0, noConvocado=0;
     partidosCuentan.forEach(p => {
       const e = (p.convocatoria||{})[j.id];
-      if(!e || !e.convocado){ noConvocado++; return; }
+      if(!e || !e.convocado){ if(partidoYaJugado(p)) noConvocado++; return; }
       if(e.condicion === 'titular') titular++;
       else if(e.condicion === 'suplente') suplente++;
       minutos += Number(e.minutos)||0;
@@ -2080,7 +2113,7 @@ function computeStats(){
 }
 function renderStatsTable(){
   const stats = computeStats();
-  const totalMinutosPosibles = partidosParaEstadisticas().reduce((s,p) => s + (Number(p.duracion)||0),0) || 1;
+  const totalMinutosPosibles = partidosParaEstadisticas().filter(partidoYaJugado).reduce((s,p) => s + (Number(p.duracion)||0),0) || 1;
   const key = currentSort.key, dir = currentSort.dir;
   const rows = stats.map(s => ({...s, pct:(s.minutos/totalMinutosPosibles)*100})).sort((a,b) => {
     let va, vb;
@@ -3792,6 +3825,44 @@ function videoRepasoParar(){
   const btn = document.getElementById('vidRepasoBtn'), info = document.getElementById('vidRepasoInfo');
   if(btn){ btn.textContent = '▶ Repasar las jugadas marcadas'; btn.onclick = videoRepasar; }
   if(info) info.style.display = 'none';
+}
+
+/* ===================== RESULTADOS Y PARTIDO ANTERIOR CONTRA EL MISMO RIVAL ===================== */
+function parseResultado(p){ const m = String((p && p.resultado) || '').match(/^\s*(\d+)\s*[-–:]\s*(\d+)\s*$/); return m ? {f: +m[1], c: +m[2]} : null; }
+function claseResultado(p){ const r = parseResultado(p); return !r ? '' : (r.f > r.c ? 'win' : (r.f < r.c ? 'loss' : 'draw')); }
+function textoResultado(p){ const r = parseResultado(p); return !r ? String(p.resultado || '') : (r.f > r.c ? 'Ganado' : (r.f < r.c ? 'Perdido' : 'Empate')) + ` ${r.f}-${r.c}`; }
+function rivalClave(r){
+  const vacias = new Set(['c','d','cd','cf','f','fc','u','ud','sd','s','e','ef','club','deportivo','escuela','futbol','de','la','el']);
+  return normNombre(r).replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(t => t && !vacias.has(t)).join(' ');
+}
+function mismoRival(a, b){
+  const x = rivalClave(a), y = rivalClave(b);
+  if(!x || !y) return false;
+  return x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)));
+}
+function partidoAnteriorContra(rival, fecha, excluirId){
+  return state.partidos
+    .filter(q => q.id !== excluirId && mismoRival(q.rival, rival) && q.fecha < fecha && (q.resultado || q.jugado === true))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))[0] || null;
+}
+function previoHtml(prev, conBoton){
+  if(!prev) return '';
+  const cond = prev.local === true ? 'Local' : (prev.local === false ? 'Visitante' : '');
+  const partes = [formatDateLong(prev.fecha), cond, prev.jornada ? `J${prev.jornada}` : '', prev.competicion || ''].filter(Boolean).join(' · ');
+  const titulares = Object.keys(prev.convocatoria || {}).filter(id => prev.convocatoria[id] && prev.convocatoria[id].convocado).length;
+  return `<div class="prev-box">
+    <span class="prev-t">↩ Último partido contra ${escapeHtml(prev.rival || 'este rival')}</span>
+    ${prev.resultado ? `<span class="prev-res ${claseResultado(prev)}">${escapeHtml(textoResultado(prev))}</span> ` : ''}${escapeHtml(partes)}
+    ${prev.formacion ? `<span class="prev-line">Formación: <strong>${escapeHtml(prev.formacion)}</strong>${titulares ? ` · ${titulares} convocados` : ''}</span>` : ''}
+    ${prev.notas ? `<span class="prev-line">📝 ${escapeHtml(prev.notas)}</span>` : '<span class="prev-line muted small">Sin notas de aquel partido. Puedes añadirlas en Resultado.</span>'}
+    ${conBoton ? `<button type="button" class="btn-small" style="margin-top:6px" onclick="abrirAccionesPartido('${prev.id}')">Ver aquel partido</button>` : ''}
+  </div>`;
+}
+function mPartPrevioActualizar(){
+  const el = document.getElementById('mPartPrevio'); if(!el) return;
+  const rival = (document.getElementById('mPartRival') || {}).value || '';
+  const fecha = (document.getElementById('mPartFecha') || {}).value || todayISO();
+  el.innerHTML = rival.trim() ? previoHtml(partidoAnteriorContra(rival, fecha, window.__mPartId || ''), false) : '';
 }
 
 /* ===================== MULTAS ===================== */
