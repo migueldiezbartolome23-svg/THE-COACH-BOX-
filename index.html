@@ -532,6 +532,9 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .mc-min.nc{background:#E4E6EC;color:var(--muted)}
 .mc-nota{font-size:11px;color:var(--muted);margin:4px 0 0 54px}
 .mc .pm-ev{margin-left:54px}
+.escudo-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.escudo-row img{width:84px;height:84px;object-fit:contain;background:var(--bg);border-radius:12px;padding:6px;flex-shrink:0}
+.escudo-btns{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
 .bp-prog{font-size:11px;font-weight:700;color:var(--muted)}.bp-prog.ok{color:#1F8A4C}
 </style>
 </head>
@@ -541,7 +544,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 <div id="syncErrorBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:899;background:#8A5A00;color:#fff;text-align:center;padding:10px 14px calc(10px + env(safe-area-inset-top,0px));font-size:12px;font-weight:600;">⚠️ Sin sincronización con la nube — revisa la conexión o las reglas de Firebase (los datos se guardan solo en este dispositivo)</div>
 <div id="app">
   <header class="topbar">
-    <div class="crest"><img src="logo-mark.png" alt="Escudo"></div>
+    <div class="crest"><img data-escudo src="logo-mark.png" alt="Escudo"></div>
     <div class="titles">
       <h1>The Coach Box</h1>
       <span id="hdrSub">Cadete A · C.D. San Pedro · 2026-2027</span>
@@ -738,6 +741,15 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
       <div class="card">
         <h3>Mi equipo</h3>
         <p class="hint">Categoría y equipo que se usan en la cabecera, las multas compartidas, los PDF y la votación. Si cambias de equipo, ajústalo aquí.</p>
+        <div class="escudo-row">
+          <img id="configEscudoImg" alt="Escudo del equipo">
+          <div class="escudo-btns">
+            <span class="hint" style="margin:0">Escudo del equipo. Sale en la convocatoria en PDF, la pizarra, las multas y la ficha de los jugadores. Si cambias de equipo, sube su escudo y se cambia solo.</span>
+            <button type="button" class="btn-primary" onclick="document.getElementById('configEscudoFile').click()">Cambiar escudo</button>
+            <button type="button" class="btn-ghost" id="configEscudoQuitar" onclick="quitarEscudo()">Volver al escudo original</button>
+            <input type="file" id="configEscudoFile" accept="image/*" style="display:none" onchange="subirEscudo(event)">
+          </div>
+        </div>
         <div class="form-grid">
           <label>Categoría<select id="configCategoria"></select></label>
           <label>Equipo<input type="text" id="configEquipo" maxlength="12" placeholder="A"></label>
@@ -829,7 +841,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
   <div class="ficha-top">
     <button type="button" class="ficha-back" onclick="cerrarSorteo()">← Volver</button>
     <strong>Sorteo de equipos</strong>
-    <div class="crest" style="margin-left:auto"><img src="logo-mark.png" alt=""></div>
+    <div class="crest" style="margin-left:auto"><img data-escudo src="logo-mark.png" alt=""></div>
   </div>
   <div class="ficha-body" id="sorteoBody"></div>
 </div>
@@ -837,7 +849,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
   <div class="ficha-top">
     <button type="button" class="ficha-back" onclick="cerrarVideoVisor()">← Volver</button>
     <strong id="videoTitulo">Vídeo</strong>
-    <div class="crest" style="margin-left:auto"><img src="logo-mark.png" alt=""></div>
+    <div class="crest" style="margin-left:auto"><img data-escudo src="logo-mark.png" alt=""></div>
   </div>
   <div class="ficha-body" id="videoBody"></div>
 </div>
@@ -845,7 +857,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
   <div class="ficha-top">
     <button type="button" class="ficha-back" onclick="cerrarBpVisor()">← Volver</button>
     <strong id="bpTitulo">Jugada</strong>
-    <div class="crest" style="margin-left:auto"><img src="logo-mark.png" alt=""></div>
+    <div class="crest" style="margin-left:auto"><img data-escudo src="logo-mark.png" alt=""></div>
   </div>
   <div class="ficha-body" id="bpBody"></div>
 </div>
@@ -853,7 +865,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
   <div class="ficha-top">
     <button type="button" class="ficha-back" onclick="cerrarFicha()">← Volver</button>
     <strong id="fichaTitulo">Ficha</strong>
-    <div class="crest" style="margin-left:auto"><img src="logo-mark.png" alt=""></div>
+    <div class="crest" style="margin-left:auto"><img data-escudo src="logo-mark.png" alt=""></div>
   </div>
   <div class="ficha-body" id="fichaBody"></div>
 </div>
@@ -864,7 +876,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/12/2026 - 14:00 The Coach Box';
+const APP_VERSION = '20/12/2026 - 15:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1351,6 +1363,7 @@ function iniciarVigilanciaVersion(){
 
 function renderAll(){
   actualizarCabecera();
+  aplicarEscudo();
   renderMinutosTab();
   renderMultasTab();
   renderJugadoresTab();
@@ -2523,6 +2536,52 @@ async function gtQuitar(tipo, id){
   renderModalGT();
 }
 
+
+/* ===================== ESCUDO DEL EQUIPO (Ajustes > Mi equipo) ===================== */
+function escudoActual(fb){ return (state.config && state.config.escudo) || fb || LOGO_BASE64; }
+function aplicarEscudo(){
+  const s = escudoActual('logo-mark.png');
+  document.querySelectorAll('img[data-escudo]').forEach(i => { if(i.getAttribute('src') !== s) i.src = s; });
+  const v = document.getElementById('configEscudoImg'); if(v) v.src = escudoActual();
+  const q = document.getElementById('configEscudoQuitar'); if(q) q.style.display = (state.config && state.config.escudo) ? '' : 'none';
+}
+function leerEscudo(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 300 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/png'));
+      };
+      img.onerror = () => rej(new Error('imagen'));
+      img.src = e.target.result;
+    };
+    r.onerror = () => rej(new Error('archivo'));
+    r.readAsDataURL(file);
+  });
+}
+async function subirEscudo(e){
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  try{
+    state.config.escudo = await leerEscudo(f);
+    await saveKey(STORAGE_KEYS.config, state.config);
+    renderAll();
+    showToast('Escudo actualizado.');
+  }catch(err){ showToast('No se pudo leer la imagen.'); }
+}
+async function quitarEscudo(){
+  if(!confirm('¿Volver al escudo original del C.D. San Pedro?')) return;
+  delete state.config.escudo;
+  await saveKey(STORAGE_KEYS.config, state.config);
+  renderAll();
+  showToast('Escudo original restaurado.');
+}
+
 /* ===================== FICHA DE JUGADOR (página aparte) ===================== */
 function renderFichasGrid(){
   const card = document.getElementById('fichasCard');
@@ -2580,7 +2639,7 @@ function partidoAPartidoHtml(todos, hoy){
     const ico = [n('⚽', g), n('🅰️', as), n('🟨', am), n('🟥', ro)].filter(Boolean).join(' ');
     const nos = {n: 'C.D. San Pedro', f: res ? res.f : null, mine: true}, riv = {n: p.rival || 'Rival', f: res ? res.c : null, mine: false};
     const orden = p.local === false ? [riv, nos] : [nos, riv];
-    const eq = (t, o) => `<div class="mc-eq${t.mine ? ' mine' : ''}"><span class="mc-esc">${t.mine ? '<img src="logo-mark.png" alt="">' : escapeHtml(t.n.charAt(0).toUpperCase())}</span><span class="mc-n">${escapeHtml(t.n)}</span>${t.mine && ico ? `<span class="mc-ico">${ico}</span>` : ''}<b class="${res && t.f > o.f ? 'w' : ''}">${res ? t.f : ''}</b></div>`;
+    const eq = (t, o) => `<div class="mc-eq${t.mine ? ' mine' : ''}"><span class="mc-esc">${t.mine ? '<img src="' + escudoActual() + '" alt="">' : escapeHtml(t.n.charAt(0).toUpperCase())}</span><span class="mc-n">${escapeHtml(t.n)}</span>${t.mine && ico ? `<span class="mc-ico">${ico}</span>` : ''}<b class="${res && t.f > o.f ? 'w' : ''}">${res ? t.f : ''}</b></div>`;
     const fecha = `${formatDateShort(p.fecha)}<br>${res ? 'FT' : (p.fecha > hoy ? '' : '–')}`;
     const cambios = [];
     if(r.conv && r.cond === 'suplente' && r.entra != null) cambios.push(`Entra al min ${r.entra}`);
@@ -2869,7 +2928,7 @@ function toggleVoto(id){
 }
 function renderVoto(){
   const V = window.__V, pg = document.getElementById('votePage');
-  const top = `<div class="vote-top"><div class="crest"><img src="logo-mark.png" alt=""></div><div class="titles"><h1>Votación de capitanes</h1><span>${V.act && V.act.equipo ? V.act.equipo + ' · ' : ''}C.D. San Pedro</span></div></div>`;
+  const top = `<div class="vote-top"><div class="crest"><img src="${escudoActual('logo-mark.png')}" alt=""></div><div class="titles"><h1>Votación de capitanes</h1><span>${V.act && V.act.equipo ? V.act.equipo + ' · ' : ''}C.D. San Pedro</span></div></div>`;
   const nota = (titulo, texto) => `<div class="vt-note"><h2>${titulo}</h2><p>${texto}</p></div>`;
   let cuerpo;
   if(V.estado === 'cargando') cuerpo = nota('Cargando…', 'Un momento.');
@@ -3187,7 +3246,7 @@ function abrirPizarra(){
   openModal(`
     <div class="tp-stage" id="tpStage">
       <div class="tp-corner l">
-        <button type="button" class="tp-crest on" id="tpCrestMio" onclick="tpBarra('mio')"><img src="${LOGO_BASE64}" alt="Mi equipo"></button>
+        <button type="button" class="tp-crest on" id="tpCrestMio" onclick="tpBarra('mio')"><img src="${escudoActual()}" alt="Mi equipo"></button>
         <button type="button" class="tp-btn" onclick="cerrarPizarra()">🏠<span>Menú</span></button>
       </div>
       <div class="tp-corner r">
@@ -3490,11 +3549,11 @@ async function generarConvocatoriaPDF(partidoId){
     const desconvocados = state.jugadores.filter(j => !j.filial && !(partido.convocatoria||{})[j.id]?.convocado).sort(comparaPosicion);
 
     // El escudo del club es fijo y siempre se muestra igual, arriba del todo.
-    const dimEscudo = await getImageDimensions(LOGO_BASE64);
+    const dimEscudo = await getImageDimensions(escudoActual());
     const maxWEscudo = 34, maxHEscudo = 34;
     let wEsc = maxWEscudo, hEsc = maxWEscudo * dimEscudo.h/dimEscudo.w;
     if(hEsc > maxHEscudo){ hEsc = maxHEscudo; wEsc = maxHEscudo * dimEscudo.w/dimEscudo.h; }
-    try{ doc.addImage(LOGO_BASE64, 'PNG', (210-wEsc)/2, 10, wEsc, hEsc); }catch(e){ console.error(e); }
+    try{ doc.addImage(escudoActual(), 'PNG', (210-wEsc)/2, 10, wEsc, hEsc); }catch(e){ console.error(e); }
 
     let y = 10 + hEsc + 10;
     doc.setFont('helvetica','bold');
@@ -4597,7 +4656,7 @@ async function imagenPendientes(jugadorId, conDetalle){
   const filas = multasPorJugador().filter(r => r.pend.length && (!jugadorId || r.j.id === jugadorId)).sort((a,b) => b.pendiente - a.pendiente);
   if(!filas.length) return null;
   try{ await document.fonts.load('700 40px Oswald'); await document.fonts.load('600 40px Oswald'); await document.fonts.load('500 28px Inter'); await document.fonts.load('600 28px Inter'); }catch(e){}
-  const logo = await cargarImagen(typeof LOGO_BASE64 === 'string' ? LOGO_BASE64 : 'logo-mark.png');
+  const logo = await cargarImagen(escudoActual());
   const W = 1080, PAD = 44, HEAD = 250, GAP = 18;
   const rowH = r => 104 + (conDetalle ? r.pend.length * 42 + 10 : 0);
   const total = filas.reduce((s, r) => s + r.pendiente, 0);
@@ -4701,10 +4760,10 @@ async function pdfCabecera(doc, linea2, linea3){
   doc.setFillColor(...PDF_NAVY); doc.rect(0, 0, W, 54, 'F');
   doc.setFillColor(...PDF_RED); doc.rect(0, 54, W, 1.4, 'F');
   try{
-    const dim = await getImageDimensions(LOGO_BASE64);
+    const dim = await getImageDimensions(escudoActual());
     let hE = 27, wE = hE * dim.w / dim.h;
     if(wE > 32){ wE = 32; hE = wE * dim.h / dim.w; }
-    doc.addImage(LOGO_BASE64, 'PNG', (W - wE) / 2, 5, wE, hE);
+    doc.addImage(escudoActual(), 'PNG', (W - wE) / 2, 5, wE, hE);
   }catch(e){ console.error(e); }
   doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(18);
   doc.text('C.D. SAN PEDRO', W/2, 40, {align:'center'});
@@ -5416,6 +5475,7 @@ function renderAjustesTab(){
   renderDiasEntrenoConfig();
   renderCatalogoList();
   document.getElementById('appVersionLabel').textContent = APP_VERSION;
+  aplicarEscudo();
 }
 async function guardarEquipo(){
   const cat = document.getElementById('configCategoria').value;
