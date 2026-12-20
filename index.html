@@ -607,30 +607,8 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
       </div>
 
       <div id="tarjetasAvisoStats"></div>
+      <button type="button" class="btn-primary" style="width:100%;margin-bottom:12px" onclick="compartirEstadisticasTemporadaPDF()">📄 Estadísticas de la temporada en PDF</button>
       <div id="statsEquipo"></div>
-
-      <div class="card" id="statsCard" style="display:none">
-        <h3>Estadísticas de la temporada</h3>
-        <div class="table-scroll">
-          <table id="statsTable">
-            <thead><tr>
-              <th data-sort="dorsal">#</th>
-              <th data-sort="nombre">Jugador</th>
-              <th data-sort="partidos">PJ</th>
-              <th data-sort="titular">Tit</th>
-              <th data-sort="suplente">Sup</th>
-              <th data-sort="noConvocado">NC</th>
-              <th data-sort="minutos" class="sort-active">Min ▼</th>
-              <th data-sort="media">Media</th>
-              <th data-sort="pct">%</th>
-              <th data-sort="goles">⚽</th>
-              <th data-sort="am">🟨</th>
-              <th data-sort="ro">🟥</th>
-            </tr></thead>
-            <tbody id="statsTableBody"></tbody>
-          </table>
-        </div>
-      </div>
 
       <div class="card" id="fichasCard" style="display:none">
         <h3>Fichas de jugadores</h3>
@@ -886,7 +864,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/12/2026 - 16:00 The Coach Box';
+const APP_VERSION = '20/12/2026 - 23:40 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1718,15 +1696,12 @@ function abrirAccionesPartido(id){
 function renderMinutosTab(){
   const listEl = document.getElementById('partidosList');
   const emptyEl = document.getElementById('minutosEmpty');
-  const statsCard = document.getElementById('statsCard');
 
   if(state.partidos.length === 0){
     listEl.innerHTML = '';
     if(minutosView==='lista') emptyEl.style.display = 'block';
-    statsCard.style.display = 'none';
   } else {
     emptyEl.style.display = 'none';
-    statsCard.style.display = 'block';
 
     const sorted = [...state.partidos].sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
     listEl.innerHTML = sorted.map(p => {
@@ -1756,7 +1731,6 @@ function renderMinutosTab(){
         </div>
       </div>`;
     }).join('');
-    renderStatsTable();
   }
   if(minutosView==='calendario') renderCalendario();
   renderFichasGrid();
@@ -2193,45 +2167,48 @@ function computeStats(){
     return {jugador:j, minutos, titular, suplente, noConvocado, partidosConvocado, media, goles: ev.goles.length, asist: ev.asist.length, am: tj.am, ro: tj.ro};
   });
 }
-function renderStatsTable(){
-  const stats = computeStats();
-  const totalMinutosPosibles = partidosParaEstadisticas().filter(partidoYaJugado).reduce((s,p) => s + (Number(p.duracion)||0),0) || 1;
-  const key = currentSort.key, dir = currentSort.dir;
-  const rows = stats.map(s => ({...s, pct:(s.minutos/totalMinutosPosibles)*100})).sort((a,b) => {
-    let va, vb;
-    switch(key){
-      case 'dorsal': va=a.jugador.dorsal; vb=b.jugador.dorsal; break;
-      case 'nombre': va=a.jugador.nombre.toLowerCase(); vb=b.jugador.nombre.toLowerCase(); break;
-      case 'partidos': va=a.partidosConvocado; vb=b.partidosConvocado; break;
-      case 'titular': va=a.titular; vb=b.titular; break;
-      case 'suplente': va=a.suplente; vb=b.suplente; break;
-      case 'noConvocado': va=a.noConvocado; vb=b.noConvocado; break;
-      case 'media': va=a.media; vb=b.media; break;
-      case 'pct': va=a.pct; vb=b.pct; break;
-      case 'goles': va=a.goles; vb=b.goles; break;
-      case 'am': va=a.am; vb=b.am; break;
-      case 'ro': va=a.ro; vb=b.ro; break;
-      default: va=a.minutos; vb=b.minutos;
-    }
-    if(va < vb) return dir==='asc' ? -1 : 1;
-    if(va > vb) return dir==='asc' ? 1 : -1;
-    return 0;
+/* PDF con las estadísticas de la temporada por jugador (antes era la tabla de Minutos). */
+async function generarEstadisticasTemporadaPDF(){
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const W = 210, M = 12, BOTTOM = 280;
+  const totalPos = partidosParaEstadisticas().filter(partidoYaJugado).reduce((t,p) => t + (Number(p.duracion)||0), 0) || 1;
+  const rows = computeStats().map(r => ({...r, pct: r.minutos/totalPos*100})).sort((a,b) => b.minutos - a.minutos);
+  await pdfCabecera(doc, `ESTADÍSTICAS DE LA TEMPORADA  •  ${nombreEquipo().toUpperCase()}`, `Temporada ${temporadaEquipo()}`);
+  const cols = [['#',8,'c'],['Jugador',44,'l'],['PJ',11,'c'],['Tit',11,'c'],['Sup',11,'c'],['NC',11,'c'],['Min',16,'c'],['Media',15,'c'],['%',13,'c'],['G',10,'c'],['As',10,'c'],['AM',10,'c'],['RO',10,'c']];
+  const xs = []; let x = M; cols.forEach(c => { xs.push(x); x += c[1]; });
+  let y = 70;
+  const cabecera = () => {
+    doc.setFillColor(...PDF_NAVY); doc.rect(M, y - 5, x - M, 8, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(255,255,255);
+    cols.forEach((c,i) => doc.text(c[0], c[2]==='l' ? xs[i]+2 : xs[i]+c[1]/2, y, {align: c[2]==='l' ? 'left' : 'center'}));
+    y += 8;
+  };
+  cabecera();
+  rows.forEach((r,idx) => {
+    if(y > BOTTOM){ doc.addPage(); y = 20; cabecera(); }
+    if(idx % 2 === 0){ doc.setFillColor(...PDF_PALE); doc.rect(M, y - 5, x - M, 7, 'F'); }
+    const vals = [r.jugador.dorsal, formatName(r.jugador.nombre), r.partidosConvocado, r.titular, r.suplente, r.noConvocado, r.minutos, r.media.toFixed(0), r.pct.toFixed(0)+'%', r.goles||'-', r.asist||'-', r.am||'-', r.ro||'-'];
+    doc.setFontSize(9); doc.setTextColor(...PDF_TXT);
+    vals.forEach((v,i) => {
+      doc.setFont('helvetica', i===6 || i===1 ? 'bold' : 'normal');
+      doc.text(String(v), cols[i][2]==='l' ? xs[i]+2 : xs[i]+cols[i][1]/2, y, {align: cols[i][2]==='l' ? 'left' : 'center'});
+    });
+    y += 7;
   });
-  document.getElementById('statsTableBody').innerHTML = rows.map(r => `
-    <tr>
-      <td><span class="dorsal-badge small">${r.jugador.dorsal}</span></td>
-      <td><button type="button" class="name-link" onclick="abrirFichaJugador('${r.jugador.id}')">${escapeHtml(formatName(r.jugador.nombre))}</button></td>
-      <td>${r.partidosConvocado}</td>
-      <td>${r.titular}</td>
-      <td>${r.suplente}</td>
-      <td>${r.noConvocado}</td>
-      <td><strong>${r.minutos}</strong></td>
-      <td>${r.media.toFixed(0)}</td>
-      <td>${r.pct.toFixed(0)}%</td>
-      <td>${r.goles || '–'}</td>
-      <td>${r.am || '–'}</td>
-      <td>${r.ro || '–'}</td>
-    </tr>`).join('');
+  y += 4; doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...PDF_GREY);
+  if(y > BOTTOM){ doc.addPage(); y = 20; }
+  doc.text('PJ: partidos convocado · Tit: titular · Sup: suplente · NC: no convocado · Min: minutos · G: goles · As: asistencias · AM/RO: amarillas/rojas. Solo partidos oficiales.', M, y, {maxWidth: W - 2*M});
+  return doc.output('blob');
+}
+async function compartirEstadisticasTemporadaPDF(){
+  if(!state.jugadores.length){ showToast('Todavía no hay jugadores.'); return; }
+  if(!window.jspdf){ showToast('No se pudo cargar el generador de PDF. Revisa tu conexión e inténtalo de nuevo.'); return; }
+  showToast('Preparando PDF…');
+  let blob = null;
+  try{ blob = await generarEstadisticasTemporadaPDF(); }catch(e){ console.error('Error generando PDF', e); }
+  if(!blob){ showToast('No se pudo crear el PDF.'); return; }
+  await compartirArchivoPDF(blob, `Estadisticas_temporada_${nombreEquipo().replace(/\s+/g,'_')}.pdf`, 'Estadísticas de la temporada · ' + nombreEquipo());
 }
 
 function pdfListaDosColumnas(doc, items, startY, opts={}){
@@ -5639,16 +5616,6 @@ async function confirmarBorrarTodo(){
 document.addEventListener('DOMContentLoaded', () => {
   if(new URLSearchParams(location.search).has('votar')){ iniciarModoVotacion(); return; }
   document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-  document.querySelectorAll('#statsTable th[data-sort]').forEach(th => {
-    th.addEventListener('click', () => {
-      const key = th.dataset.sort;
-      if(currentSort.key === key) currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
-      else { currentSort.key = key; currentSort.dir = 'desc'; }
-      document.querySelectorAll('#statsTable th').forEach(h => h.classList.remove('sort-active'));
-      th.classList.add('sort-active');
-      renderStatsTable();
-    });
-  });
   document.getElementById('modalOverlay').addEventListener('click', (e) => { if(e.target.id === 'modalOverlay') closeModal(); });
   init();
   comprobarVersion(true);
