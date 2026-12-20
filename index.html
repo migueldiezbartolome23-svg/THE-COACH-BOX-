@@ -496,6 +496,23 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 @media (min-width:700px){
   .bottom-nav{max-width:720px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0;border-left:1px solid var(--border);border-right:1px solid var(--border);}
 }
+
+.st-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.st-forma{display:flex;gap:6px;margin:8px 0 4px}
+.st-chip{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.st-chip.win,.st-res.win{background:#1F8A4C}.st-chip.draw,.st-res.draw{background:#8A93A6}.st-chip.loss,.st-res.loss{background:var(--red)}
+.st-res{color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px;font-family:'Oswald',sans-serif;flex-shrink:0}
+.st-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.st-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.st-tbl th,.st-tbl td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--border)}
+.st-tbl th{font-size:10px;text-transform:uppercase;color:var(--muted)}
+.st-tbl th:first-child,.st-tbl td:first-child{text-align:left}
+.st-tarj.sancion{background:#FBEAEA;border-color:#E9A3A8;color:var(--red-dark)}
+.al-chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border-radius:20px;padding:4px 10px;font-size:12px;margin:0 6px 6px 0}
+.bp-lanz{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:13px}
+.bp-lanz select{max-width:58%}
+.bp-barra{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.bp-prog{font-size:11px;font-weight:700;color:var(--muted)}.bp-prog.ok{color:#1F8A4C}
 </style>
 </head>
 <body>
@@ -520,6 +537,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
         <button class="btn-primary" onclick="abrirModalPartido()">+ Partido</button>
       </div>
 
+      <div id="tarjetasAviso"></div>
       <div class="card" id="tareasCard"></div>
 
       <div class="conv-toolbar">
@@ -745,12 +763,24 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
       <p class="muted small" style="text-align:center;margin-top:-4px">Versión de la app: <span id="appVersionLabel"></span></p>
     </section>
 
+    <!-- TAB ESTADÍSTICAS -->
+    <section id="tab-estadisticas" class="tab-panel">
+      <div class="section-header"><h2>Estadísticas</h2></div>
+      <div id="tarjetasAvisoStats"></div>
+      <p class="hint">Solo partidos oficiales (liga y copa) con resultado guardado. Los amistosos no cuentan.</p>
+      <div id="statsEquipo"></div>
+    </section>
+
   </main>
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="minutos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg>
       <span>Minutos</span>
+    </button>
+    <button class="nav-btn" data-tab="estadisticas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+      <span>Stats</span>
     </button>
     <button class="nav-btn" data-tab="multas">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 100 7"/><path d="M8 11h5M8 13h4"/></svg>
@@ -762,7 +792,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
     </button>
     <button class="nav-btn" data-tab="entrenamientos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>
-      <span>Entrenamientos</span>
+      <span>Entrenos</span>
     </button>
     <button class="nav-btn" data-tab="ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
@@ -811,7 +841,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '27/11/2026 - 12:30 The Coach Box';
+const APP_VERSION = '20/12/2026 - 12:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1631,6 +1661,7 @@ function abrirAccionesPartido(id){
       <button type="button" class="btn-small" onclick="abrirModalBPPartido('${p.id}')">Balón parado</button>
       <button type="button" class="btn-small" onclick="abrirModalVideos('${p.id}')">🎥 Vídeos</button>
       <button type="button" class="btn-small" onclick="abrirModalResultado('${p.id}')">Resultado</button>
+      <button type="button" class="btn-small" onclick="abrirModalGolesTarjetas('${p.id}')">⚽ Goles y tarjetas</button>
       <button type="button" class="btn-small" onclick="abrirModalPartido('${p.id}')">Cambiar fecha y datos</button>
       <button type="button" class="btn-small" onclick="generarConvocatoriaPDF('${p.id}')">PDF convocatoria</button>
     </div>
@@ -1671,6 +1702,7 @@ function renderMinutosTab(){
           <button class="btn-small" onclick="abrirModalBPPartido('${p.id}')">Balón parado</button>
           <button class="btn-small" onclick="abrirModalVideos('${p.id}')">🎥 Vídeos</button>
           <button class="btn-small" onclick="abrirModalResultado('${p.id}')">Resultado</button>
+          <button class="btn-small" onclick="abrirModalGolesTarjetas('${p.id}')">⚽ Goles/tarjetas</button>
           <button class="icon-btn" onclick="abrirModalPartido('${p.id}')">✎</button>
           <button class="icon-btn" onclick="generarConvocatoriaPDF('${p.id}')">PDF</button>
           <button class="icon-btn danger" onclick="borrarPartido('${p.id}')">🗑</button>
@@ -1682,6 +1714,8 @@ function renderMinutosTab(){
   if(minutosView==='calendario') renderCalendario();
   renderFichasGrid();
   renderTareasCard();
+  renderTarjetasAviso();
+  renderEstadisticasTab();
   if(window.__fichaId && fichaAbierta()) renderFicha();
 }
 
@@ -2190,13 +2224,31 @@ function abrirModalAlineacion(partidoId){
   if(!partido.formacion) partido.formacion = '4-3-3';
   if(!partido.alineacion) partido.alineacion = {};
   window.__alinPartidoId = partidoId;
+  const ids = idsConvocados(partido);
+  const enOnce = new Set(Object.values(partido.alineacion));
+  const banq = state.jugadores.filter(j => ids.includes(j.id) && !enOnce.has(j.id)).sort(comparaPosicion);
   const formOpts = Object.keys(FORMACIONES_POSICIONES).map(f => `<option ${partido.formacion===f?'selected':''}>${f}</option>`).join('');
+  const marca = j => { const t = stTarjetasJugador(j.id); return t.estado === 'sancion' ? ' 🚫' : (t.estado === 'aviso' ? ' ⚠️' : ''); };
   openModal(`
     <h3>Alineación · ${escapeHtml(partido.rival||'Partido')}</h3>
     <label>Formación<select id="mAlinFormacion" onchange="cambiarFormacionAlineacion()">${formOpts}</select></label>
-    <p class="hint">Toca una posición para asignar o cambiar al jugador. Solo se puede elegir entre los convocados. Los que pongas en el campo quedan como <strong>titulares</strong> y el resto de convocados como <strong>suplentes</strong>.</p>
+    ${ids.length ? '' : '<p class="hint" style="color:var(--red-dark)">Este partido aún no tiene convocados. Marca primero la convocatoria para poder elegir jugadores.</p>'}
+    <p class="hint">Toca una posición para elegir jugador. Si eliges a uno que ya está en el campo, se mueve (o se intercambia con quien ocupe el hueco). Los del once son <strong>titulares</strong> y el resto de convocados <strong>suplentes</strong>. <strong>Once: ${enOnce.size}/11</strong></p>
     <div id="pitchContainer">${renderPitchHTML(partido.formacion, partido.alineacion, 'abrirSelectorPosicion')}</div>
-    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cerrar</button></div>`);
+    ${banq.length ? `<div class="res-sub">Banquillo</div><div>${banq.map(j => `<span class="al-chip"><b>${j.dorsal}</b> ${escapeHtml(formatName(j.nombre))}${marca(j)}</span>`).join('')}</div>` : ''}
+    <div class="modal-actions">
+      ${enOnce.size ? '<button class="btn-secondary" onclick="limpiarAlineacion()">Vaciar once</button>' : ''}
+      <button class="btn-secondary" onclick="closeModal()">Cerrar</button>
+    </div>`);
+}
+async function limpiarAlineacion(){
+  const p = state.partidos.find(x => x.id === window.__alinPartidoId);
+  if(!p || !confirm('¿Vaciar el once de este partido?')) return;
+  p.alineacion = {};
+  sincronizarCondicionConAlineacion(p);
+  await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: p});
+  renderMinutosTab();
+  abrirModalAlineacion(p.id);
 }
 /* Los que están en el once inicial pasan a titulares y el resto de convocados a suplentes.
    Si no hay nadie colocado en el campo, la condición queda "sin decidir". */
@@ -2214,45 +2266,211 @@ async function cambiarFormacionAlineacion(){
   const partido = state.partidos.find(p => p.id === window.__alinPartidoId);
   const nueva = document.getElementById('mAlinFormacion').value;
   if(nueva !== partido.formacion){
-    const habiaOnce = Object.keys(partido.alineacion || {}).length > 0;
+    const viejo = FORMACIONES_POSICIONES[partido.formacion] || [], libres = [...FORMACIONES_POSICIONES[nueva]];
+    const al = {}; let total = 0;
+    viejo.forEach(s => {
+      const jid = (partido.alineacion || {})[s.id]; if(!jid) return;
+      total++;
+      const t = libres.findIndex(n => n.label === s.label);
+      if(t >= 0){ al[libres[t].id] = jid; libres.splice(t, 1); }
+    });
     partido.formacion = nueva;
-    partido.alineacion = {};
-    if(habiaOnce) sincronizarCondicionConAlineacion(partido);
+    partido.alineacion = al;
+    if(total) sincronizarCondicionConAlineacion(partido);
     await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: partido});
     renderMinutosTab();
+    const perdidos = total - Object.keys(al).length;
+    if(perdidos > 0) showToast(`${perdidos} jugador(es) sin hueco en la nueva formación: colócalos de nuevo.`);
   }
-  document.getElementById('pitchContainer').innerHTML = renderPitchHTML(partido.formacion, partido.alineacion, 'abrirSelectorPosicion');
+  abrirModalAlineacion(partido.id);
 }
 const SLOT_A_POSICION = {POR:'Portero', LI:'Lateral izquierdo', LD:'Lateral derecho', DFC:'Defensa central', MC:'Mediocentro', MCD:'Mediocentro defensivo', MCO:'Mediapunta', MP:'Mediapunta', EI:'Extremo izquierdo', ED:'Extremo derecho', DC:'Delantero centro'};
-function abrirSelectorPosicion(slotId, mostrarTodos){
+function abrirSelectorPosicion(slotId){
   const partido = state.partidos.find(p => p.id === window.__alinPartidoId);
   const layout = FORMACIONES_POSICIONES[partido.formacion];
   const slot = layout.find(s => s.id === slotId);
-  const posicionSlot = SLOT_A_POSICION[slot.label];
+  const pos = SLOT_A_POSICION[slot.label];
+  const al = partido.alineacion || {};
   const convocados = state.jugadores.filter(j => (partido.convocatoria||{})[j.id]?.convocado).sort(comparaPosicion);
-  const usados = new Set(Object.entries(partido.alineacion||{}).filter(([k]) => k!==slotId).map(([,v]) => v));
-  let libres = convocados.filter(j => !usados.has(j.id));
-  const todosLibres = libres;
-  if(posicionSlot && !mostrarTodos) libres = libres.filter(j => jugadorEncajaEnPosicion(j, posicionSlot));
-  const hayMasSinFiltrar = posicionSlot && !mostrarTodos && todosLibres.length > libres.length;
+  const slotDe = jid => Object.keys(al).find(k => al[k] === jid);
+  const etiq = id => (layout.find(s => s.id === id) || {}).label || '';
+  const fila = j => {
+    const donde = slotDe(j.id), t = stTarjetasJugador(j.id);
+    const marca = t.estado === 'sancion' ? ' 🚫' : (t.estado === 'aviso' ? ' ⚠️' : '');
+    const tag = donde === slotId ? '<span class="badge tit">Aquí</span>' : (donde ? `<span class="badge sd">Ahora ${etiq(donde)}</span>` : '');
+    return `<button type="button" class="list-row" style="width:100%;border:none;text-align:left;cursor:pointer" onclick="asignarPosicion('${slotId}', '${j.id}')">${avatarHtml(j,'small')}<span class="list-name">${escapeHtml(formatName(j.nombre))}${marca}</span><span class="muted small">${escapeHtml(posicionesTexto(j))}</span>${tag}</button>`;
+  };
+  const encajan = convocados.filter(j => pos && jugadorEncajaEnPosicion(j, pos));
+  const resto = convocados.filter(j => !encajan.includes(j));
   openModal(`
     <h3>Posición: ${slot.label}</h3>
     <div class="list-simple">
-      ${partido.alineacion[slotId] ? `<button type="button" class="btn-secondary" style="width:100%" onclick="asignarPosicion('${slotId}', '')">Quitar de esta posición</button>` : ''}
-      ${libres.map(j => `<button type="button" class="list-row" style="width:100%;border:none;text-align:left;cursor:pointer" onclick="asignarPosicion('${slotId}', '${j.id}')">${avatarHtml(j,'small')}<span class="list-name">${escapeHtml(formatName(j.nombre))}</span></button>`).join('') || `<p class="hint">Ningún convocado libre tiene la posición ${escapeHtml(posicionSlot||slot.label)}.</p>`}
+      ${al[slotId] ? `<button type="button" class="btn-secondary" style="width:100%" onclick="asignarPosicion('${slotId}', '')">Quitar de esta posición</button>` : ''}
+      ${encajan.length ? `<div class="res-sub" style="margin:8px 0 4px">Encajan como ${escapeHtml(pos)}</div>${encajan.map(fila).join('')}` : ''}
+      ${resto.length ? `<div class="res-sub" style="margin:8px 0 4px">${encajan.length ? 'Otros convocados' : 'Convocados'}</div>${resto.map(fila).join('')}` : ''}
+      ${convocados.length ? '' : '<p class="hint">No hay convocados en este partido. Marca primero la convocatoria.</p>'}
     </div>
-    ${hayMasSinFiltrar || (posicionSlot && !mostrarTodos && libres.length===0 && todosLibres.length>0) ? `<button type="button" class="btn-ghost" style="width:100%;margin-top:8px" onclick="abrirSelectorPosicion('${slotId}', true)">Ver todos los convocados libres</button>` : ''}
     <div class="modal-actions"><button class="btn-secondary" onclick="abrirModalAlineacion('${window.__alinPartidoId}')">Volver</button></div>`);
 }
 async function asignarPosicion(slotId, jugadorId){
   const partido = state.partidos.find(p => p.id === window.__alinPartidoId);
   if(!partido.alineacion) partido.alineacion = {};
-  if(jugadorId) partido.alineacion[slotId] = jugadorId;
-  else delete partido.alineacion[slotId];
+  const al = partido.alineacion;
+  if(jugadorId){
+    const previo = Object.keys(al).find(k => al[k] === jugadorId && k !== slotId);
+    const ocupante = al[slotId];
+    if(previo){ if(ocupante) al[previo] = ocupante; else delete al[previo]; }
+    al[slotId] = jugadorId;
+  } else delete al[slotId];
   sincronizarCondicionConAlineacion(partido);
   await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: partido});
   renderMinutosTab();
   abrirModalAlineacion(window.__alinPartidoId);
+}
+
+
+/* ===================== ESTADÍSTICAS DEL EQUIPO · GOLES Y TARJETAS ===================== */
+function stArr(v){ return Array.isArray(v) ? v : Object.values(v || {}); }
+function stNombre(id){ if(id === 'pp') return 'En propia puerta (rival)'; const j = state.jugadores.find(x => x.id === id); return j ? formatName(j.nombre) : 'Jugador'; }
+function stPartidosJugados(){ return partidosParaEstadisticas().filter(p => parseResultado(p)).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')); }
+function stResumen(lista){
+  const r = {pj:0, g:0, e:0, p:0, gf:0, gc:0, cero:0};
+  lista.forEach(p => { const x = parseResultado(p); r.pj++; r.gf += x.f; r.gc += x.c; if(x.f > x.c) r.g++; else if(x.f < x.c) r.p++; else r.e++; if(x.c === 0) r.cero++; });
+  return r;
+}
+/* Amarillas de partidos oficiales. A la 5ª (y cada 5) hay sanción de 1 partido; a la 4ª se avisa. */
+function stTarjetasJugador(jid){
+  const ams = []; let ro = 0;
+  partidosParaEstadisticas().forEach(p => stArr(p.tarjetas).forEach(t => { if(t.jid !== jid) return; if(t.tipo === 'roja') ro++; else ams.push(p.fecha || ''); }));
+  ams.sort();
+  const am = ams.length; let estado = '', detalle = '';
+  if(am % 5 === 4){ estado = 'aviso'; detalle = `${am} amarillas: a la próxima hay sanción`; }
+  if(am >= 5 && am % 5 === 0){
+    const f5 = ams[am - 1];
+    const sig = partidosParaEstadisticas().filter(p => (p.fecha || '') > f5).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''))[0];
+    if(!sig || !parseResultado(sig)){
+      estado = 'sancion';
+      detalle = sig ? `${am} amarillas: sancionado contra ${sig.rival || 'el siguiente rival'} (${formatDateShort(sig.fecha)})` : `${am} amarillas: sancionado para el próximo partido oficial`;
+    }
+  }
+  return {am, ro, estado, detalle};
+}
+function renderTarjetasAviso(){
+  const html = state.jugadores.map(j => ({j, t: stTarjetasJugador(j.id)})).filter(x => x.t.estado)
+    .map(x => `<div class="alert-banner st-tarj ${x.t.estado}"><span>${x.t.estado === 'sancion' ? '🚫' : '⚠️'}</span><span><b>${escapeHtml(formatName(x.j.nombre))}</b> · ${escapeHtml(x.t.detalle)}</span></div>`).join('');
+  ['tarjetasAviso', 'tarjetasAvisoStats'].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = html; });
+}
+function renderEstadisticasTab(){
+  const el = document.getElementById('statsEquipo'); if(!el) return;
+  const jug = stPartidosJugados(), todos = partidosParaEstadisticas();
+  if(!jug.length){
+    el.innerHTML = '<div class="card"><p>Todavía no hay partidos oficiales con resultado.</p><p class="hint" style="margin:6px 0 0">Guarda el resultado de un partido de liga o copa (botón Resultado) y aquí saldrán las estadísticas.</p></div>';
+    return;
+  }
+  const r = stResumen(jug), pend = todos.length - jug.length;
+  const pts = r.g * 3 + r.e, dg = r.gf - r.gc;
+  const tile = (v, l, c) => `<div class="tile ${c || ''}"><b>${v}</b><span>${l}</span></div>`;
+  const media = n => (n / r.pj).toFixed(1).replace('.', ',');
+  const forma = jug.slice(-5).map(p => `<span class="st-chip ${claseResultado(p)}">${{win:'G', draw:'E', loss:'P'}[claseResultado(p)]}</span>`).join('');
+  let inv = 0; for(let i = jug.length - 1; i >= 0; i--){ const x = parseResultado(jug[i]); if(x.f < x.c) break; inv++; }
+  let mejor = null, peor = null;
+  jug.forEach(p => { const x = parseResultado(p), d = x.f - x.c; if(d > 0 && (!mejor || d > mejor.d)) mejor = {d, p}; if(d < 0 && (!peor || d < peor.d)) peor = {d, p}; });
+  const fila = (n, l) => { const s = stResumen(l); return s.pj ? `<tr><td>${n}</td><td>${s.pj}</td><td>${s.g}</td><td>${s.e}</td><td>${s.p}</td><td>${s.gf}</td><td>${s.gc}</td></tr>` : ''; };
+  const cab = '<thead><tr><th></th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th></tr></thead>';
+  const loc = fila('Local', jug.filter(p => p.local === true)) + fila('Visitante', jug.filter(p => p.local === false)) + fila('Sin definir', jug.filter(p => p.local == null));
+  const comp = fila('Liga', jug.filter(p => (p.competicion || 'Liga') === 'Liga')) + fila('Copa', jug.filter(p => p.competicion === 'Copa'));
+  const partRes = p => { const x = parseResultado(p); return `<div class="st-row"><span>${formatDateShort(p.fecha)} · ${p.local === true ? 'L' : (p.local === false ? 'V' : '-')} · ${escapeHtml(p.rival || 'Rival')}</span><span class="st-res ${claseResultado(p)}">${x.f}-${x.c}</span></div>`; };
+  /* goleadores */
+  const gol = {}, asi = {}; let propia = 0, reg = 0;
+  todos.forEach(p => stArr(p.goles).forEach(g => { reg++; if(g.jid === 'pp') propia++; else gol[g.jid] = (gol[g.jid] || 0) + 1; if(g.asist) asi[g.asist] = (asi[g.asist] || 0) + 1; }));
+  const ids = [...new Set([...Object.keys(gol), ...Object.keys(asi)])].sort((a, b) => (gol[b] || 0) - (gol[a] || 0) || (asi[b] || 0) - (asi[a] || 0));
+  const filasGol = ids.map(id => `<tr><td>${escapeHtml(stNombre(id))}</td><td><b>${gol[id] || 0}</b></td><td>${asi[id] || 0}</td></tr>`).join('') + (propia ? `<tr><td>En propia puerta (rival)</td><td><b>${propia}</b></td><td>0</td></tr>` : '');
+  const sinAsignar = Math.max(0, r.gf - reg);
+  /* tarjetas */
+  const tj = state.jugadores.map(j => ({j, t: stTarjetasJugador(j.id)})).filter(x => x.t.am || x.t.ro).sort((a, b) => b.t.am - a.t.am || b.t.ro - a.t.ro);
+  const filasTar = tj.map(x => `<tr><td>${escapeHtml(formatName(x.j.nombre))}</td><td>${x.t.am}</td><td>${x.t.ro}</td><td>${x.t.estado === 'sancion' ? '<span class="badge sup">Sancionado</span>' : (x.t.estado === 'aviso' ? '<span class="badge sd">Apercibido</span>' : '—')}</td></tr>`).join('');
+  el.innerHTML = `
+    <div class="card">
+      <h3>Resumen · ${escapeHtml(nombreEquipo())}</h3>
+      <div class="st-grid">${tile(r.pj, 'Jugados')}${tile(r.g, 'Ganados')}${tile(r.e, 'Empates')}${tile(r.p, 'Perdidos')}</div>
+      <div class="st-grid">${tile(r.gf, 'Goles a favor')}${tile(r.gc, 'Goles en contra')}${tile((dg > 0 ? '+' : '') + dg, 'Diferencia', 'accent')}${tile(pts, 'Puntos')}</div>
+      <div class="st-grid">${tile(Math.round(r.g / r.pj * 100) + '%', '% victorias')}${tile(media(r.gf), 'Favor / partido')}${tile(media(r.gc), 'Contra / partido')}${tile(r.cero, 'Porterías a cero')}</div>
+      <div class="hint" style="margin:10px 0 0">Últimos partidos (el más reciente a la derecha)</div>
+      <div class="st-forma">${forma}</div>
+      <p class="hint" style="margin:6px 0 0">${inv} ${inv === 1 ? 'partido' : 'partidos'} sin perder${mejor ? ` · Mayor victoria: ${parseResultado(mejor.p).f}-${parseResultado(mejor.p).c} vs ${escapeHtml(mejor.p.rival || 'rival')}` : ''}${peor ? ` · Mayor derrota: ${parseResultado(peor.p).f}-${parseResultado(peor.p).c} vs ${escapeHtml(peor.p.rival || 'rival')}` : ''}${pend ? ` · ${pend} por jugar` : ''}</p>
+    </div>
+    <div class="card"><h3>Local y visitante</h3><table class="st-tbl">${cab}<tbody>${loc}</tbody></table></div>
+    ${comp ? `<div class="card"><h3>Por competición</h3><table class="st-tbl">${cab}<tbody>${comp}</tbody></table></div>` : ''}
+    <div class="card"><h3>Goleadores</h3>
+      ${filasGol ? `<table class="st-tbl"><thead><tr><th>Jugador</th><th>Goles</th><th>Asist.</th></tr></thead><tbody>${filasGol}</tbody></table>` : '<p class="hint" style="margin:0">Aún no hay goles registrados. Entra en un partido → «Goles y tarjetas».</p>'}
+      ${filasGol && sinAsignar ? `<p class="hint" style="margin:8px 0 0">Faltan por asignar ${sinAsignar} ${sinAsignar === 1 ? 'gol' : 'goles'} del resultado.</p>` : ''}
+    </div>
+    <div class="card"><h3>Tarjetas</h3>
+      ${filasTar ? `<table class="st-tbl"><thead><tr><th>Jugador</th><th>🟨</th><th>🟥</th><th>Estado</th></tr></thead><tbody>${filasTar}</tbody></table><p class="hint" style="margin:8px 0 0">Solo cuentan partidos oficiales. A la 4.ª amarilla se avisa y a la 5.ª hay sanción.</p>` : '<p class="hint" style="margin:0">Aún no hay tarjetas registradas.</p>'}
+    </div>
+    <div class="card"><h3>Partidos</h3>${[...jug].reverse().map(partRes).join('')}</div>`;
+}
+
+/* ----- Goles y tarjetas de un partido ----- */
+function abrirModalGolesTarjetas(pid){ window.__gtId = pid; openModal(''); renderModalGT(); }
+function renderModalGT(){
+  const p = state.partidos.find(x => x.id === window.__gtId), cont = document.getElementById('modalContent');
+  if(!p || !cont) return;
+  const ids = idsConvocados(p);
+  const jug = (ids.length ? state.jugadores.filter(j => ids.includes(j.id)) : state.jugadores).slice().sort(comparaPosicion);
+  const optJ = jug.map(j => `<option value="${j.id}">${j.dorsal} · ${escapeHtml(formatName(j.nombre))}</option>`).join('');
+  const ord = (a, b) => (a.min == null ? 999 : a.min) - (b.min == null ? 999 : b.min);
+  const goles = stArr(p.goles).slice().sort(ord), tars = stArr(p.tarjetas).slice().sort(ord);
+  const r = parseResultado(p);
+  const m = x => x.min != null ? `${x.min}' · ` : '';
+  cont.innerHTML = `
+    <h3>Goles y tarjetas · ${escapeHtml(p.rival || 'Partido')}</h3>
+    ${p.competicion === 'Amistoso' ? '<p class="hint">Amistoso: se guarda, pero no cuenta en estadísticas ni en las sanciones.</p>' : ''}
+    <div class="res-sub" style="margin-top:4px">Goles de ${escapeHtml(nombreEquipo())}${r ? ` · resultado ${r.f}-${r.c}` : ''}</div>
+    ${goles.map(g => `<div class="cambio-row"><span>${m(g)}⚽ <strong>${escapeHtml(stNombre(g.jid))}</strong>${g.asist ? ` · asist. ${escapeHtml(stNombre(g.asist))}` : ''}</span><button type="button" class="icon-btn danger" onclick="gtQuitar('gol','${g.id}')">🗑</button></div>`).join('') || '<p class="hint">Todavía no hay goles.</p>'}
+    ${r && goles.length !== r.f ? `<p class="hint">Registrados ${goles.length} de ${r.f} goles del resultado.</p>` : ''}
+    <div class="form-grid">
+      <label>Marca<select id="gtGolJ"><option value="">Elige…</option>${optJ}<option value="pp">En propia puerta (rival)</option></select></label>
+      <label>Asistencia<select id="gtGolA"><option value="">Sin asistencia</option>${optJ}</select></label>
+    </div>
+    <div class="form-grid"><label>Minuto (opcional)<input type="number" id="gtGolMin" min="0" inputmode="numeric"></label><label>&nbsp;<button type="button" class="btn-primary" style="width:100%" onclick="gtAnadir('gol')">+ Gol</button></label></div>
+    <div class="res-sub">Tarjetas</div>
+    ${tars.map(t => `<div class="cambio-row"><span>${m(t)}${t.tipo === 'roja' ? '🟥' : '🟨'} <strong>${escapeHtml(stNombre(t.jid))}</strong></span><button type="button" class="icon-btn danger" onclick="gtQuitar('tar','${t.id}')">🗑</button></div>`).join('') || '<p class="hint">Todavía no hay tarjetas.</p>'}
+    <div class="form-grid">
+      <label>Jugador<select id="gtTarJ"><option value="">Elige…</option>${optJ}</select></label>
+      <label>Tipo<select id="gtTarT"><option value="amarilla">🟨 Amarilla</option><option value="roja">🟥 Roja (directa o doble amarilla)</option></select></label>
+    </div>
+    <div class="form-grid"><label>Minuto (opcional)<input type="number" id="gtTarMin" min="0" inputmode="numeric"></label><label>&nbsp;<button type="button" class="btn-primary" style="width:100%" onclick="gtAnadir('tar')">+ Tarjeta</button></label></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Cerrar</button></div>`;
+}
+async function gtAnadir(tipo){
+  const p = state.partidos.find(x => x.id === window.__gtId); if(!p) return;
+  const v = id => document.getElementById(id).value;
+  const mi = parseInt(v(tipo === 'gol' ? 'gtGolMin' : 'gtTarMin'), 10), min = isNaN(mi) ? null : mi;
+  let aviso = '';
+  if(tipo === 'gol'){
+    const jid = v('gtGolJ'), asist = v('gtGolA');
+    if(!jid){ showToast('Elige quién marca.'); return; }
+    if(asist && asist === jid){ showToast('El asistente no puede ser el goleador.'); return; }
+    p.goles = [...stArr(p.goles), {id: uid(), jid, asist: asist || '', min}];
+  } else {
+    const jid = v('gtTarJ'), t = v('gtTarT');
+    if(!jid){ showToast('Elige a qué jugador.'); return; }
+    p.tarjetas = [...stArr(p.tarjetas), {id: uid(), jid, tipo: t, min}];
+    const d = stTarjetasJugador(jid);
+    if(t === 'amarilla' && d.estado) aviso = `${d.estado === 'sancion' ? '🚫' : '⚠️'} ${formatName((state.jugadores.find(j => j.id === jid) || {}).nombre)}: ${d.detalle}`;
+  }
+  await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: p});
+  renderMinutosTab();
+  renderModalGT();
+  if(aviso) showToast(aviso);
+}
+async function gtQuitar(tipo, id){
+  const p = state.partidos.find(x => x.id === window.__gtId); if(!p) return;
+  if(tipo === 'gol') p.goles = stArr(p.goles).filter(g => g.id !== id); else p.tarjetas = stArr(p.tarjetas).filter(t => t.id !== id);
+  await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: p});
+  renderMinutosTab();
+  renderModalGT();
 }
 
 /* ===================== FICHA DE JUGADOR (página aparte) ===================== */
@@ -3438,6 +3656,7 @@ function renderBPPartido(pid){
     if(!jugadas.length) return '';
     return `<div class="res-sub">${titulo}</div>` + jugadas.map(b => {
       const asig = bpDedupe(bpAsigOrdenadas(b).map(a => ({...a, ids: haytit ? a.ids.filter(id => estadoJugadorPartido(p, id) === 'tit') : [...a.ids]})));
+      const hechos = asig.filter(a => elecc.some(e => e.playId === b.id && String(e.num) === a.num)).length;
       const filas = asig.map(a => {
         const sel = elecc.find(e => e.playId === b.id && String(e.num) === a.num);
         const COMODIN = b.tipo === 'ataque' ? ['3','4','5'] : ['6','7','8'];
@@ -3466,7 +3685,7 @@ function renderBPPartido(pid){
       }).join('');
       return `<div class="bp-jug">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-          <h4 style="margin:0">${escapeHtml(b.nombre)} <span class="muted small" style="text-transform:none;font-family:Inter,sans-serif">· ${LADO_LABEL[b.lado]||'Centro'}</span></h4>
+          <h4 style="margin:0">${escapeHtml(b.nombre)} <span class="muted small" style="text-transform:none;font-family:Inter,sans-serif">· ${LADO_LABEL[b.lado]||'Centro'}</span> <span class="bp-prog ${asig.length && hechos === asig.length ? 'ok' : ''}">${hechos}/${asig.length}</span></h4>
           <button type="button" class="btn-small" onclick="verBalonParado('${b.id}')">Ver</button>
         </div>
         ${filas || '<p class="hint" style="margin:6px 0 0">Esta jugada aún no tiene números con jugadores. Edítala en Entrenamientos.</p>'}
@@ -3476,7 +3695,82 @@ function renderBPPartido(pid){
   cont.innerHTML = cab + `
     ${haytit ? '<p class="hint">Solo aparecen los <strong>titulares</strong> (el once de la alineación o los marcados como titulares en la convocatoria). Si un jugador está en varios números, sale solo en el que va más arriba en la lista. Si en el 3, 4 o 5 (ataque) o en el 6, 7 u 8 (defensa) no hay ningún titular, lo cubre uno de los que sobran en otro de esos tres números (salen después de «puede cubrir»). Toca uno para elegirlo en este partido.</p>'
              : '<p class="hint" style="color:var(--red-dark)">Este partido aún no tiene titulares marcados, así que se muestran todos. Pon la alineación o marca los titulares en la convocatoria para que solo salgan ellos.</p>'}
-    ${seccion('ataque', 'Ataque')}${seccion('defensa', 'Defensa')}` + cierre;
+    ${bpBarraHtml(p)}${bpLanzadoresHtml(p)}${seccion('ataque', 'Ataque')}${seccion('defensa', 'Defensa')}` + cierre;
+}
+const BP_LANZ = [['corner_izq','Córner (lado izq.)'],['corner_der','Córner (lado der.)'],['falta_lat','Falta lateral'],['falta_front','Falta frontal'],['penalti','Penalti']];
+function bpBarraHtml(p){
+  return `<div class="bp-barra">
+    <button type="button" class="btn-small" onclick="bpAutocompletar('${p.id}')">⚡ Autocompletar</button>
+    <button type="button" class="btn-small" onclick="bpCopiarUltimo('${p.id}')">↩ Del último partido</button>
+    <button type="button" class="btn-small" onclick="bpCompartir('${p.id}')">📤 Compartir</button>
+    <button type="button" class="btn-ghost" onclick="bpLimpiar('${p.id}')">Limpiar</button>
+  </div>`;
+}
+function bpLanzadoresHtml(p){
+  const lz = p.bpLanz || {};
+  const rango = j => estadoJugadorPartido(p, j.id) === 'sup' ? 1 : 0;
+  const lista = state.jugadores.filter(j => estadoJugadorPartido(p, j.id) !== 'no').sort((a, b) => rango(a) - rango(b) || comparaPosicion(a, b));
+  const filas = BP_LANZ.map(([k, l]) => `<div class="bp-lanz"><span>${l}</span><select onchange="bpLanzSet('${p.id}','${k}',this.value)"><option value="">—</option>${lista.map(j => `<option value="${j.id}" ${lz[k] === j.id ? 'selected' : ''}>${j.dorsal} · ${escapeHtml(formatName(j.nombre))}${rango(j) ? ' (sup)' : ''}</option>`).join('')}</select></div>`).join('');
+  return `<div class="res-sub" style="margin-top:6px">Lanzadores del partido</div>${filas}`;
+}
+function bpAsigPartido(p, b){
+  const haytit = state.jugadores.some(j => estadoJugadorPartido(p, j.id) === 'tit');
+  return bpDedupe(bpAsigOrdenadas(b).map(a => ({...a, ids: haytit ? a.ids.filter(id => estadoJugadorPartido(p, id) === 'tit') : [...a.ids]})));
+}
+async function bpGuardarPartido(p){ await guardarColeccion(STORAGE_KEYS.partidos, {tipo:'upsert', item: p}); }
+async function bpLanzSet(pid, k, jid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  p.bpLanz = {...(p.bpLanz || {})};
+  if(jid) p.bpLanz[k] = jid; else delete p.bpLanz[k];
+  await bpGuardarPartido(p);
+}
+async function bpAutocompletar(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const elecc = stArr(p.bpElecciones).slice(); let n = 0;
+  state.balonParado.forEach(b => bpAsigPartido(p, b).forEach(a => {
+    if(elecc.some(e => e.playId === b.id && String(e.num) === a.num)) return;
+    const id = a.ids.find(i => !elecc.some(e => e.playId === b.id && e.jugadorId === i));
+    if(id){ elecc.push({playId: b.id, num: String(a.num), jugadorId: id}); n++; }
+  }));
+  p.bpElecciones = elecc;
+  renderBPPartido(pid);
+  showToast(n ? `${n} números rellenados con los titulares disponibles.` : 'No había nada que rellenar.');
+  await bpGuardarPartido(p);
+}
+async function bpLimpiar(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p || !confirm('¿Quitar todas las elecciones y lanzadores de este partido?')) return;
+  p.bpElecciones = []; p.bpLanz = {};
+  renderBPPartido(pid);
+  await bpGuardarPartido(p);
+}
+async function bpCopiarUltimo(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const prev = state.partidos.filter(x => x.id !== pid && (x.fecha || '') <= (p.fecha || '9999') && (stArr(x.bpElecciones).length || Object.keys(x.bpLanz || {}).length))
+    .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
+  if(!prev){ showToast('No hay un partido anterior con balón parado guardado.'); return; }
+  const haytit = state.jugadores.some(j => estadoJugadorPartido(p, j.id) === 'tit');
+  const ok = jid => { const e = estadoJugadorPartido(p, jid); return haytit ? e === 'tit' : e !== 'no'; };
+  const el = stArr(prev.bpElecciones), lz = prev.bpLanz || {};
+  p.bpElecciones = el.filter(e => ok(e.jugadorId)).map(e => ({...e}));
+  p.bpLanz = {}; Object.keys(lz).forEach(k => { if(estadoJugadorPartido(p, lz[k]) !== 'no') p.bpLanz[k] = lz[k]; });
+  const omitidos = el.length - p.bpElecciones.length;
+  renderBPPartido(pid);
+  showToast(`Copiado de ${prev.rival || 'partido anterior'} (${formatDateShort(prev.fecha)}).${omitidos ? ' ' + omitidos + ' sin repetir (no titulares/convocados).' : ''}`);
+  await bpGuardarPartido(p);
+}
+async function bpCompartir(pid){
+  const p = state.partidos.find(x => x.id === pid); if(!p) return;
+  const nom = id => { const j = state.jugadores.find(x => x.id === id); return j ? formatName(j.nombre) : '?'; };
+  const lz = p.bpLanz || {}, el = stArr(p.bpElecciones);
+  const L = [`Balón parado · ${p.rival || 'Partido'} (${formatDateLong(p.fecha)})`, ''];
+  BP_LANZ.forEach(([k, l]) => { if(lz[k]) L.push(`${l}: ${nom(lz[k])}`); });
+  state.balonParado.forEach(b => {
+    const s = el.filter(e => e.playId === b.id).sort((x, y) => Number(x.num) - Number(y.num));
+    if(s.length){ L.push('', b.nombre); s.forEach(e => L.push(`  ${e.num}: ${nom(e.jugadorId)}`)); }
+  });
+  const txt = L.join('\n');
+  try{ if(navigator.share){ await navigator.share({text: txt}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+  try{ await navigator.clipboard.writeText(txt); showToast('Copiado al portapapeles.'); }catch(e){ showToast('No se pudo compartir.'); }
 }
 async function bpElegir(pid, playId, num, jid){
   const p = state.partidos.find(x => x.id === pid);
