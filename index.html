@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1B7BD4">
+<meta name="theme-color" content="#0F1E3D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,12 +23,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
 <style>
 :root{
-  --team:#1B7BD4; --team-dark:#155FA6; --team-tint:#E3EFFB; --team-line:#B9D3F7; --navy:var(--team); --navy-2:var(--team-dark); --red:var(--team); --red-dark:var(--team-dark); --blue:var(--team); --danger:#D22630; --danger-dark:#A81B24;
-  --bg:#F3F4F7; --card:#FFFFFF; --text:#1A2333; --muted:#707786; --border:#E4E6EC;
+  --navy:#0F1E3D; --navy-2:#17294D; --red:#1B7BD4; --red-dark:#155FA6; --blue:#1B7BD4; --danger:#D22630; --danger-dark:#A81B24;
+  --bg:#EFF6FC; --card:#FFFFFF; --text:#1A2333; --muted:#707786; --border:#D6E7F7; --tint:#DCEAF8; --tint-2:#B5D3F0;
   --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);}
 h1,h2,h3{font-family:'Oswald',sans-serif;letter-spacing:.02em;margin:0;}
 button,input,select{font-family:'Inter',sans-serif;}
@@ -152,15 +153,15 @@ canvas{max-width:100%;}
 .cal-header strong{font-family:'Oswald',sans-serif;text-transform:uppercase;color:var(--navy);font-size:15px;}
 .cal-dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:10px;color:var(--muted);margin-bottom:5px;}
 .cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
-.cal-day{aspect-ratio:1;border-radius:8px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;position:relative;padding:2px;overflow:hidden;}
-.cal-day.empty{background:none;}
-.cal-day.cal-entreno{background:var(--team-tint);}
-.cal-day.cal-partido{background:var(--red);color:#fff;cursor:pointer;}
+.cal-day{aspect-ratio:1;border-radius:8px;background:#fff;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;position:relative;padding:2px;overflow:hidden;}
+.cal-day.empty{background:none;border:none;}
+.cal-day.cal-entreno{background:var(--tint);border-color:var(--tint-2);}
+.cal-day.cal-partido{background:var(--red);border-color:var(--red);color:#fff;cursor:pointer;}
 .cal-num{font-weight:600;}
 .cal-tag{font-size:7.5px;line-height:1.1;margin-top:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 1px;}
 .cal-legend{display:flex;gap:14px;margin-top:12px;font-size:11px;color:var(--muted);}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle;}
-.dot-entreno{background:var(--team-tint);border:1px solid var(--team-line);}
+.dot-entreno{background:var(--tint);border:1px solid var(--tint-2);}
 .dot-partido{background:var(--red);}
 
 .dias-semana-grid{display:flex;gap:6px;flex-wrap:wrap;}
@@ -209,11 +210,13 @@ canvas{max-width:100%;}
 /* ---- Ficha de jugador, nombres pulsables y resultado/cambios ---- */
 .name-link{background:none;border:none;padding:0;font:inherit;color:var(--navy);font-weight:600;text-decoration:underline;text-decoration-color:rgba(27,123,212,.55);text-underline-offset:3px;cursor:pointer;text-align:left;}
 .fichas-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-.ficha-chip{display:flex;align-items:center;gap:8px;background:var(--team);border:none;border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;color:#fff;min-width:0;}
-.ficha-chip .dorsal-badge{background:#fff;color:var(--team);border:2px solid #fff;}
+.ficha-chip{display:flex;align-items:center;gap:8px;background:var(--tint);border:1.5px solid var(--tint-2);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;color:var(--text);min-width:0;}
 .ficha-chip .fc-text{display:flex;flex-direction:column;min-width:0;}
 .ficha-chip .fc-name{font-size:12.5px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ficha-chip .fc-sub{font-size:10.5px;color:rgba(255,255,255,.88);}
+.ficha-chip .fc-sub{font-size:10.5px;color:var(--red-dark);font-weight:500;}
+.ficha-chip .fc-name{color:var(--navy);}
+.ficha-chip:active{background:var(--red);border-color:var(--red);}
+.ficha-chip:active .fc-name,.ficha-chip:active .fc-sub{color:#fff;}
 .ficha-page{position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .ficha-page.hidden{display:none;}
 body.ficha-open{overflow:hidden;}
@@ -282,7 +285,7 @@ body.ficha-open{overflow:hidden;}
 .cap-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
 .cap-actions .btn-small,.cap-actions .btn-secondary{padding:11px 8px;font-size:12.5px;text-align:center;}
 .cap-estado{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase;vertical-align:middle;margin-left:6px;}
-.cap-estado.abierta{background:var(--team-tint);color:var(--navy);}
+.cap-estado.abierta{background:#E7ECFA;color:var(--navy);}
 .cap-estado.cerrada{background:#FBEAEA;color:var(--danger-dark);}
 .vote-page{display:none;min-height:100vh;background:var(--bg);padding-bottom:40px;}
 .vote-top{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:16px 18px;padding-top:calc(16px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;}
@@ -413,10 +416,10 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .mf-list{display:flex;flex-direction:column;gap:6px;}
 .mf-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--border);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font-size:13.5px;line-height:1.25;color:var(--text);font-weight:500;width:100%;}
 .mf-row b{font-family:'Oswald',sans-serif;color:var(--red);font-size:15px;font-weight:600;white-space:nowrap;}
-.mf-row.sel{border-color:var(--navy);background:var(--team-tint);}
+.mf-row.sel{border-color:var(--navy);background:#EEF1F8;}
 .mf-chip{border:2px solid var(--border);background:#fff;border-radius:12px;padding:10px 11px;text-align:left;cursor:pointer;font-size:13px;line-height:1.25;color:var(--text);font-weight:500;}
 .mf-chip b{display:block;font-family:'Oswald',sans-serif;color:var(--red);font-size:15px;margin-top:3px;font-weight:600;}
-.mf-chip.sel{border-color:var(--navy);background:var(--team-tint);}
+.mf-chip.sel{border-color:var(--navy);background:#EEF1F8;}
 .mf-p{border:2px solid var(--border);background:#fff;border-radius:12px;padding:7px 2px;text-align:center;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--navy);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mf-p span{display:block;font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted);font-weight:500;}
 .mf-p.sel{background:var(--navy);border-color:var(--navy);color:#fff;}
@@ -481,14 +484,14 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .vid-marca:first-of-type{border-top:none;}
 .vid-t{font-family:'Oswald',sans-serif;font-weight:600;color:var(--red);min-width:46px;font-size:15px;}
 .vid-marca .vm-main{flex:1;min-width:0;font-size:13px;color:var(--text);}
-.vid-marca .vm-main b{display:inline-block;background:var(--team-tint);color:var(--navy);border-radius:20px;padding:1px 9px;font-size:11px;margin-bottom:2px;}
+.vid-marca .vm-main b{display:inline-block;background:#EEF1F8;color:var(--navy);border-radius:20px;padding:1px 9px;font-size:11px;margin-bottom:2px;}
 .vid-aviso{background:#FFF8EC;border:1px solid #F2DDB0;border-radius:10px;padding:8px 10px;font-size:12px;color:#7A4A00;margin:8px 0;}
 
 .cal-res{font-size:9.5px;font-weight:700;border-radius:6px;padding:0 5px;margin-top:1px;line-height:1.45;background:rgba(255,255,255,.3);color:#fff;}
 .cal-res.win{background:#1E8E4E;color:#fff;} .cal-res.draw{background:#F4B400;color:#222;} .cal-res.loss{background:#1c1c1e;color:#fff;}
 .cal-resumen{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center;line-height:1.5;}
 .cal-resumen b{color:var(--navy);}
-.prev-box{background:var(--team-tint);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45;color:var(--text);}
+.prev-box{background:#EEF1F8;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45;color:var(--text);}
 .prev-box .prev-t{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--navy);font-size:12.5px;display:block;margin-bottom:3px;}
 .prev-res{display:inline-block;font-weight:700;border-radius:6px;padding:0 7px;font-size:12px;background:#d8dce6;color:#222;}
 .prev-res.win{background:#1E8E4E;color:#fff;} .prev-res.draw{background:#F4B400;color:#222;} .prev-res.loss{background:#1c1c1e;color:#fff;}
@@ -530,49 +533,23 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .mc-eq b{width:18px;text-align:right;font-family:'Oswald',sans-serif;font-weight:500}
 .mc-eq b.w{color:var(--text);font-weight:700}
 .mc-min{min-width:48px;height:42px;border-radius:7px;background:var(--blue);color:#fff;font-family:'Oswald',sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0 6px}
-.mc-min.nc{background:#E4E6EC;color:var(--muted)}
+.mc-min.nc{background:var(--tint);color:var(--red-dark)}
 .mc-nota{font-size:11px;color:var(--muted);margin:4px 0 0 54px}
 .mc .pm-ev{margin-left:54px}
+input[type=color]{height:44px;padding:3px;cursor:pointer}
+.st-grid{gap:6px;margin-bottom:8px}
+.st-grid .tile{padding:8px 2px}.st-grid .tile b{font-size:18px}.st-grid .tile span{font-size:9px}
+.st-tbl{table-layout:fixed;font-size:12px}
+.st-tbl th,.st-tbl td{padding:5px 3px;white-space:normal}
+.st-tbl th:nth-child(n+2),.st-tbl td:nth-child(n+2){width:13%}
+.st-tbl.st-tar th:last-child,.st-tbl.st-tar td:last-child{width:30%}
+.st-tbl td:first-child{overflow:hidden}
+.st-sub{font-size:10px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-chip{width:24px;height:24px;font-size:11px}
 .escudo-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .escudo-row img{width:84px;height:84px;object-fit:contain;background:var(--bg);border-radius:12px;padding:6px;flex-shrink:0}
 .escudo-btns{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
 .bp-prog{font-size:11px;font-weight:700;color:var(--muted)}.bp-prog.ok{color:#1F8A4C}
-
-/* Estadísticas compactas (móvil) */
-#statsTable{font-size:11px;}
-#statsTable th{padding:6px 2px;font-size:9px;text-align:center;letter-spacing:0;}
-#statsTable th:nth-child(2){text-align:left;}
-#statsTable td{padding:5px 2px;text-align:center;font-size:11px;}
-#statsTable td:nth-child(2){text-align:left;max-width:78px;overflow:hidden;text-overflow:ellipsis;}
-#statsTable .dorsal-badge.small{width:20px;height:20px;font-size:10px;}
-#statsTable .name-link{font-size:11px;}
-#statsCard .table-scroll{margin:0 -8px;padding:0 8px;}
-.color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.color-row input[type=color]{width:52px;height:40px;border:1px solid var(--border);border-radius:10px;padding:2px;background:#fff;cursor:pointer;}
-.color-blanco{width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid var(--border);}
-
-/* Stats del equipo bajo el calendario: letra pequeña y negra */
-#statsEquipo,#statsEquipo .hint,#statsEquipo .st-sub,#statsEquipo .st-tbl th,#statsEquipo .st-tbl td,#statsEquipo .st-row,#statsEquipo .tile b,#statsEquipo .tile span,#statsEquipo .card h3{color:#000;}
-#statsEquipo .tile.accent b{color:#000;}
-#statsEquipo .card{padding:12px;margin-bottom:10px;}
-#statsEquipo .card h3{font-size:12px;margin-bottom:8px;}
-#statsEquipo .st-tbl{font-size:10.5px;}
-#statsEquipo .st-tbl th{font-size:8.5px;padding:4px 2px;}
-#statsEquipo .st-tbl td{padding:4px 2px;}
-#statsEquipo .st-row{font-size:10.5px;padding:5px 0;}
-#statsEquipo .st-sub{font-size:9px;}
-#statsEquipo .hint{font-size:10px;}
-#statsEquipo .st-grid{gap:5px;margin-bottom:6px;}
-#statsEquipo .tile{padding:6px 2px;}
-#statsEquipo .tile b{font-size:15px;}
-#statsEquipo .tile span{font-size:8px;}
-#statsEquipo .st-chip{width:22px;height:22px;font-size:10px;color:#fff;}
-#statsEquipo .st-res{font-size:11px;padding:2px 8px;color:#fff;}
-/* Fichas: azul y blanco alternando */
-.ficha-chip{border:2px solid var(--team);}
-.ficha-chip:nth-child(4n+2),.ficha-chip:nth-child(4n+3){background:#fff;color:var(--team);}
-.ficha-chip:nth-child(4n+2) .fc-sub,.ficha-chip:nth-child(4n+3) .fc-sub{color:var(--team-dark);}
-.ficha-chip:nth-child(4n+2) .dorsal-badge,.ficha-chip:nth-child(4n+3) .dorsal-badge{background:var(--team);color:#fff;border-color:var(--team);}
 </style>
 </head>
 <body>
@@ -629,7 +606,10 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
         </div>
       </div>
 
-      <div class="card" id="statsCard" style="display:none !important">
+      <div id="tarjetasAvisoStats"></div>
+      <div id="statsEquipo"></div>
+
+      <div class="card" id="statsCard" style="display:none">
         <h3>Estadísticas de la temporada</h3>
         <div class="table-scroll">
           <table id="statsTable">
@@ -650,11 +630,6 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
             <tbody id="statsTableBody"></tbody>
           </table>
         </div>
-      </div>
-
-      <div id="statsSeccion">
-        <div id="tarjetasAvisoStats"></div>
-        <div id="statsEquipo"></div>
       </div>
 
       <div class="card" id="fichasCard" style="display:none">
@@ -793,25 +768,16 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
           </div>
         </div>
         <div class="form-grid">
+          <label>Color principal<input type="color" id="configColorPrincipal" oninput="previaColores()" onchange="guardarColores()"></label>
+          <label>Color oscuro (cabecera)<input type="color" id="configColorOscuro" oninput="previaColores()" onchange="guardarColores()"></label>
+        </div>
+        <p class="hint" style="margin:0 0 12px">Los colores del club (azul y blanco). Se usan en el calendario, las fichas, botones y cabecera. <a href="#" onclick="restaurarColores();return false">Volver al azul del club</a></p>
+        <div class="form-grid">
           <label>Categoría<select id="configCategoria"></select></label>
           <label>Equipo<input type="text" id="configEquipo" maxlength="12" placeholder="A"></label>
         </div>
         <label>Temporada<input type="text" id="configTemporada" maxlength="12" placeholder="2026-2027"></label>
         <button class="btn-primary" style="width:100%" onclick="guardarEquipo()">Guardar equipo</button>
-      </div>
-
-      <div class="card">
-        <h3>Colores del equipo</h3>
-        <p class="hint">Toda la app usa el color principal del club y el blanco (cabecera, calendario, fichas, botones). Si cambias de equipo, elige aquí su color.</p>
-        <div class="color-row">
-          <input type="color" id="configColorEquipo" value="#1B7BD4" oninput="previsualizarColor(this.value)">
-          <span class="muted small">Color principal</span>
-          <span class="color-blanco" title="Blanco fijo"></span><span class="muted small">Blanco</span>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn-primary" style="flex:1" onclick="guardarColorEquipo()">Guardar color</button>
-          <button class="btn-ghost" onclick="restaurarColorEquipo()">Azul original</button>
-        </div>
       </div>
 
       <div class="card">
@@ -854,8 +820,6 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
       <p class="muted small" style="text-align:center;margin-top:-4px">Versión de la app: <span id="appVersionLabel"></span></p>
     </section>
 
-
-
   </main>
 
   <nav class="bottom-nav">
@@ -873,7 +837,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
     </button>
     <button class="nav-btn" data-tab="entrenamientos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>
-      <span>Entrenos</span>
+      <span>Entrenamientos</span>
     </button>
     <button class="nav-btn" data-tab="ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
@@ -922,7 +886,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/12/2026 - 23:20 The Coach Box';
+const APP_VERSION = '20/12/2026 - 16:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1407,39 +1371,9 @@ function iniciarVigilanciaVersion(){
   setInterval(() => comprobarVersion(false), 10 * 60 * 1000);
 }
 
-
-/* ===================== COLOR DEL EQUIPO ===================== */
-const COLOR_EQUIPO_DEFECTO = '#1B7BD4';
-function _mezcla(hex, hacia, t){
-  const n = parseInt(hex.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
-  const m = c => Math.round(c + (hacia - c) * t);
-  return '#' + [m(r),m(g),m(b)].map(x => x.toString(16).padStart(2,'0')).join('');
-}
-function colorEquipo(){ const c = state && state.config && state.config.colorEquipo; return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : COLOR_EQUIPO_DEFECTO; }
-function teamC(k){ const c = colorEquipo(); return k==='dark' ? _mezcla(c,0,.22) : k==='tint' ? _mezcla(c,255,.88) : k==='line' ? _mezcla(c,255,.7) : c; }
-function aplicarColorEquipo(c){
-  c = c || colorEquipo();
-  const st = document.documentElement.style;
-  st.setProperty('--team', c); st.setProperty('--team-dark', _mezcla(c,0,.22));
-  st.setProperty('--team-tint', _mezcla(c,255,.88)); st.setProperty('--team-line', _mezcla(c,255,.7));
-  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', c);
-}
-function previsualizarColor(c){ aplicarColorEquipo(c); }
-async function guardarColorEquipo(){
-  state.config.colorEquipo = document.getElementById('configColorEquipo').value;
-  await saveKey(STORAGE_KEYS.config, state.config);
-  aplicarColorEquipo(); showToast('Color del equipo guardado.');
-}
-async function restaurarColorEquipo(){
-  delete state.config.colorEquipo;
-  await saveKey(STORAGE_KEYS.config, state.config);
-  document.getElementById('configColorEquipo').value = COLOR_EQUIPO_DEFECTO;
-  aplicarColorEquipo(); showToast('Color restaurado.');
-}
-
 function renderAll(){
-  aplicarColorEquipo();
   actualizarCabecera();
+  aplicarColores();
   aplicarEscudo();
   renderMinutosTab();
   renderMultasTab();
@@ -2504,16 +2438,16 @@ function renderEstadisticasTab(){
   const gol = {}, asi = {}; let propia = 0, reg = 0;
   todos.forEach(p => stArr(p.goles).forEach(g => { reg++; if(g.jid === 'pp') propia++; else gol[g.jid] = (gol[g.jid] || 0) + 1; if(g.asist) asi[g.asist] = (asi[g.asist] || 0) + 1; }));
   const ids = [...new Set([...Object.keys(gol), ...Object.keys(asi)])].sort((a, b) => (gol[b] || 0) - (gol[a] || 0) || (asi[b] || 0) - (asi[a] || 0));
-  const detGol = id => { const ev = stEventosJugador(id, true); const g = ev.goles.map(e => '⚽ ' + stEtiq(e)).join(' · '), a = ev.asist.map(e => '🅰️ ' + stEtiq(e)).join(' · '); return [g, a].filter(Boolean).map(t => `<div class="st-sub">${t}</div>`).join(''); };
+  const detGol = id => { const ev = stEventosJugador(id, true); return ev.goles.map(e => `<div class="st-sub">⚽ ${stEtiqCorta(e)}</div>`).join('') + ev.asist.map(e => `<div class="st-sub">🅰️ ${stEtiqCorta(e)}</div>`).join(''); };
   const filasGol = ids.map(id => `<tr><td>${escapeHtml(stNombre(id))}${detGol(id)}</td><td><b>${gol[id] || 0}</b></td><td>${asi[id] || 0}</td></tr>`).join('') + (propia ? `<tr><td>En propia puerta (rival)${detGol('pp')}</td><td><b>${propia}</b></td><td>0</td></tr>` : '');
   const sinAsignar = Math.max(0, r.gf - reg);
   /* tarjetas */
   const tj = state.jugadores.map(j => ({j, t: stTarjetasJugador(j.id)})).filter(x => x.t.am || x.t.ro).sort((a, b) => b.t.am - a.t.am || b.t.ro - a.t.ro);
-  const detTar = id => { const ev = stEventosJugador(id, true); return ev.tarj.length ? `<div class="st-sub">${ev.tarj.map(e => (e.tipo === 'roja' ? '🟥 ' : '🟨 ') + stEtiq(e)).join(' · ')}</div>` : ''; };
+  const detTar = id => { const ev = stEventosJugador(id, true); return ev.tarj.map(e => `<div class="st-sub">${e.tipo === 'roja' ? '🟥' : '🟨'} ${stEtiqCorta(e)}</div>`).join(''); };
   const filasTar = tj.map(x => `<tr><td>${escapeHtml(formatName(x.j.nombre))}${detTar(x.j.id)}</td><td>${x.t.am}</td><td>${x.t.ro}</td><td>${x.t.estado === 'sancion' ? '<span class="badge sup">Sancionado</span>' : (x.t.estado === 'aviso' ? '<span class="badge sd">Apercibido</span>' : '—')}</td></tr>`).join('');
   el.innerHTML = `
     <div class="card">
-      <h3>Resumen · ${escapeHtml(nombreEquipo())}</h3>
+      <h3>Estadísticas del equipo</h3><p class="hint" style="margin:2px 0 10px">${escapeHtml(nombreEquipo())} · solo liga y copa con resultado (sin amistosos)</p>
       <div class="st-grid">${tile(r.pj, 'Jugados')}${tile(r.g, 'Ganados')}${tile(r.e, 'Empates')}${tile(r.p, 'Perdidos')}</div>
       <div class="st-grid">${tile(r.gf, 'Goles a favor')}${tile(r.gc, 'Goles en contra')}${tile((dg > 0 ? '+' : '') + dg, 'Diferencia', 'accent')}${tile(pts, 'Puntos')}</div>
       <div class="st-grid">${tile(Math.round(r.g / r.pj * 100) + '%', '% victorias')}${tile(media(r.gf), 'Favor / partido')}${tile(media(r.gc), 'Contra / partido')}${tile(r.cero, 'Porterías a cero')}</div>
@@ -2528,9 +2462,9 @@ function renderEstadisticasTab(){
       ${filasGol && sinAsignar ? `<p class="hint" style="margin:8px 0 0">Faltan por asignar ${sinAsignar} ${sinAsignar === 1 ? 'gol' : 'goles'} del resultado.</p>` : ''}
     </div>
     <div class="card"><h3>Tarjetas</h3>
-      ${filasTar ? `<table class="st-tbl"><thead><tr><th>Jugador</th><th>🟨</th><th>🟥</th><th>Estado</th></tr></thead><tbody>${filasTar}</tbody></table><p class="hint" style="margin:8px 0 0">Solo cuentan partidos oficiales. A la 4.ª amarilla se avisa y a la 5.ª hay sanción.</p>` : '<p class="hint" style="margin:0">Aún no hay tarjetas registradas.</p>'}
+      ${filasTar ? `<table class="st-tbl st-tar"><thead><tr><th>Jugador</th><th>🟨</th><th>🟥</th><th>Estado</th></tr></thead><tbody>${filasTar}</tbody></table><p class="hint" style="margin:8px 0 0">Solo cuentan partidos oficiales. A la 4.ª amarilla se avisa y a la 5.ª hay sanción.</p>` : '<p class="hint" style="margin:0">Aún no hay tarjetas registradas.</p>'}
     </div>
-    <div class="card"><h3>Partidos</h3>${[...jug].reverse().map(partRes).join('')}</div>`;
+`;
 }
 
 /* Eventos de un jugador (goles, asistencias, tarjetas) con su partido */
@@ -2543,6 +2477,7 @@ function stEventosJugador(jid, soloOficial){
   });
   return out;
 }
+function stEtiqCorta(e){ const p = e.p; const r = (p.rival || 'Partido').replace(/^(C\.?\s?D\.?|C\.?\s?F\.?|U\.?\s?D\.?|S\.?\s?D\.?|A\.?\s?D\.?|Club)\s+/i, ''); return `${escapeHtml(r)} · ${formatDateShort(p.fecha)}${e.min != null ? ', ' + e.min + "'" : ''}`; }
 function stEtiq(e){ const p = e.p; return `${escapeHtml(p.rival || 'Partido')} (${formatDateShort(p.fecha)}${e.min != null ? ', ' + e.min + "'" : ''})${p.competicion === 'Amistoso' ? ' · amistoso' : ''}`; }
 function stFilaEventosHtml(p, jid){
   const g = stArr(p.goles).filter(x => x.jid === jid), a = stArr(p.goles).filter(x => x.asist === jid), t = stArr(p.tarjetas).filter(x => x.jid === jid);
@@ -2613,6 +2548,39 @@ async function gtQuitar(tipo, id){
   renderModalGT();
 }
 
+
+
+/* ===================== COLORES DEL CLUB (Ajustes > Mi equipo) ===================== */
+const COLOR_CLUB = {principal:'#1B7BD4', oscuro:'#0F1E3D'};
+function mezclaColor(h, dest, t){
+  const rgb = x => { const n = parseInt(x.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const a = rgb(h), b = dest === 'w' ? [255,255,255] : (dest === 'k' ? [0,0,0] : rgb(dest));
+  return '#' + a.map((c, i) => Math.round(c + (b[i] - c) * t).toString(16).padStart(2, '0')).join('');
+}
+function aplicarColores(pr, os){
+  const c = state.config || {};
+  pr = pr || c.colorPrincipal || COLOR_CLUB.principal; os = os || c.colorOscuro || COLOR_CLUB.oscuro;
+  const s = document.documentElement.style;
+  s.setProperty('--red', pr); s.setProperty('--blue', pr); s.setProperty('--red-dark', mezclaColor(pr, 'k', .22));
+  s.setProperty('--navy', os); s.setProperty('--navy-2', mezclaColor(os, 'w', .07));
+  s.setProperty('--bg', mezclaColor(pr, 'w', .94)); s.setProperty('--border', mezclaColor(pr, 'w', .84));
+  s.setProperty('--tint', mezclaColor(pr, 'w', .86)); s.setProperty('--tint-2', mezclaColor(pr, 'w', .62));
+}
+function previaColores(){ aplicarColores(document.getElementById('configColorPrincipal').value, document.getElementById('configColorOscuro').value); }
+async function guardarColores(){
+  state.config.colorPrincipal = document.getElementById('configColorPrincipal').value;
+  state.config.colorOscuro = document.getElementById('configColorOscuro').value;
+  await saveKey(STORAGE_KEYS.config, state.config);
+  aplicarColores(); showToast('Colores del equipo guardados.');
+}
+async function restaurarColores(){
+  delete state.config.colorPrincipal; delete state.config.colorOscuro;
+  await saveKey(STORAGE_KEYS.config, state.config);
+  aplicarColores();
+  document.getElementById('configColorPrincipal').value = COLOR_CLUB.principal;
+  document.getElementById('configColorOscuro').value = COLOR_CLUB.oscuro;
+  showToast('Colores originales del club restaurados.');
+}
 
 /* ===================== ESCUDO DEL EQUIPO (Ajustes > Mi equipo) ===================== */
 function escudoActual(fb){ return (state.config && state.config.escudo) || fb || LOGO_BASE64; }
@@ -4745,9 +4713,9 @@ async function imagenPendientes(jugadorId, conDetalle){
   const OS = 'Oswald, "Arial Narrow", sans-serif', IN = 'Inter, -apple-system, Helvetica, sans-serif';
   c.fillStyle = '#F3F4F7'; c.fillRect(0, 0, W, H);
   // cabecera
-  const g = c.createLinearGradient(0, 0, W, HEAD); g.addColorStop(0, teamC('dark')); g.addColorStop(1, teamC('main'));
+  const g = c.createLinearGradient(0, 0, W, HEAD); g.addColorStop(0, '#0F1E3D'); g.addColorStop(1, '#17294D');
   c.fillStyle = g; c.fillRect(0, 0, W, HEAD);
-  c.fillStyle = teamC('main'); c.fillRect(0, HEAD, W, 12);
+  c.fillStyle = '#1B7BD4'; c.fillRect(0, HEAD, W, 12);
   if(logo){ c.save(); rrect(c, PAD, 58, 134, 134, 30); c.clip(); c.drawImage(logo, PAD, 58, 134, 134); c.restore(); c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.4)'; rrect(c, PAD, 58, 134, 134, 30); c.stroke(); }
   const tx = logo ? PAD + 166 : PAD;
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
@@ -4760,15 +4728,15 @@ async function imagenPendientes(jugadorId, conDetalle){
     const h = rowH(r);
     c.save(); c.shadowColor = 'rgba(15,30,61,.14)'; c.shadowBlur = 18; c.shadowOffsetY = 5;
     c.fillStyle = '#fff'; rrect(c, PAD, y, W - PAD*2, h, 28); c.fill(); c.restore();
-    c.fillStyle = teamC('main'); rrect(c, PAD, y + 18, 12, h - 36, 6); c.fill();
-    c.fillStyle = teamC('dark'); c.beginPath(); c.arc(PAD + 82, y + 52, 32, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#1B7BD4'; rrect(c, PAD, y + 18, 12, h - 36, 6); c.fill();
+    c.fillStyle = '#0F1E3D'; c.beginPath(); c.arc(PAD + 82, y + 52, 32, 0, Math.PI*2); c.fill();
     c.fillStyle = '#fff'; c.font = `700 30px ${OS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(String(r.j.dorsal), PAD + 82, y + 54);
     c.textAlign = 'left';
     const nx = PAD + 136, amtX = W - PAD - 34;
-    c.fillStyle = teamC('main'); c.font = `700 50px ${OS}`; c.textAlign = 'right'; c.fillText(money(r.pendiente), amtX, y + 54);
+    c.fillStyle = '#1B7BD4'; c.font = `700 50px ${OS}`; c.textAlign = 'right'; c.fillText(money(r.pendiente), amtX, y + 54);
     const amtW = c.measureText(money(r.pendiente)).width;
-    c.textAlign = 'left'; c.fillStyle = teamC('dark'); c.font = `600 44px ${OS}`;
+    c.textAlign = 'left'; c.fillStyle = '#0F1E3D'; c.font = `600 44px ${OS}`;
     const nombre = ajustarTexto(c, formatName(r.j.nombre).toUpperCase(), W - PAD*2 - 136 - amtW - 70);
     c.fillText(nombre, nx, conDetalle ? y + 54 : y + 40);
     if(!conDetalle){
@@ -4779,7 +4747,7 @@ async function imagenPendientes(jugadorId, conDetalle){
       r.pend.forEach((m, i) => {
         const ly = y + 128 + i * 42, rec = calcularRecargo(m.fecha);
         c.textBaseline = 'middle';
-        c.textAlign = 'right'; c.font = `600 26px ${IN}`; c.fillStyle = rec > 0 ? teamC('dark') : teamC('dark');
+        c.textAlign = 'right'; c.font = `600 26px ${IN}`; c.fillStyle = rec > 0 ? '#155FA6' : '#0F1E3D';
         const imp = money(importeActual(m)); c.fillText(imp, amtX, ly);
         const iw = c.measureText(imp).width;
         c.textAlign = 'left'; c.font = `500 26px ${IN}`; c.fillStyle = '#4A5367';
@@ -4791,7 +4759,7 @@ async function imagenPendientes(jugadorId, conDetalle){
   });
   // total
   if(mostrarTotal){
-    const gr = c.createLinearGradient(PAD, y, W - PAD, y + 140); gr.addColorStop(0, teamC('main')); gr.addColorStop(1, teamC('dark'));
+    const gr = c.createLinearGradient(PAD, y, W - PAD, y + 140); gr.addColorStop(0, '#1B7BD4'); gr.addColorStop(1, '#155FA6');
     c.save(); c.shadowColor = 'rgba(168,27,36,.35)'; c.shadowBlur = 22; c.shadowOffsetY = 6;
     c.fillStyle = gr; rrect(c, PAD, y + 6, W - PAD*2, 140, 30); c.fill(); c.restore();
     c.fillStyle = 'rgba(255,255,255,.9)'; c.font = `600 28px ${IN}`; c.textAlign = 'left'; c.textBaseline = 'middle';
@@ -4804,7 +4772,7 @@ async function imagenPendientes(jugadorId, conDetalle){
   // pie
   c.textAlign = 'center';
   if(hayRecargo){ c.fillStyle = '#707786'; c.font = `500 23px ${IN}`; c.fillText('Recargo: 0,50 € por cada semana sin pagar pasadas las 2 primeras', W/2, y + 30); y += 40; }
-  c.fillStyle = teamC('dark'); c.globalAlpha = .55; c.font = `600 28px ${OS}`; c.fillText(nombreEquipo().toUpperCase() + ' · C.D. SAN PEDRO', W/2, y + 62); c.globalAlpha = 1;
+  c.fillStyle = '#0F1E3D'; c.globalAlpha = .55; c.font = `600 28px ${OS}`; c.fillText(nombreEquipo().toUpperCase() + ' · C.D. SAN PEDRO', W/2, y + 62); c.globalAlpha = 1;
   return cv;
 }
 async function compartirPendientes(jugadorId, conDetalle){
@@ -5549,10 +5517,11 @@ function renderAjustesTab(){
   document.getElementById('configEquipo').value = letraEquipo();
   document.getElementById('configTemporada').value = temporadaEquipo();
   document.getElementById('configDuracion').value = state.config.duracionPartido;
-  document.getElementById('configColorEquipo').value = colorEquipo();
   renderDiasEntrenoConfig();
   renderCatalogoList();
   document.getElementById('appVersionLabel').textContent = APP_VERSION;
+  document.getElementById('configColorPrincipal').value = state.config.colorPrincipal || COLOR_CLUB.principal;
+  document.getElementById('configColorOscuro').value = state.config.colorOscuro || COLOR_CLUB.oscuro;
   aplicarEscudo();
 }
 async function guardarEquipo(){
