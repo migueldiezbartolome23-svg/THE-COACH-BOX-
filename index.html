@@ -550,6 +550,29 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 .color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .color-row input[type=color]{width:52px;height:40px;border:1px solid var(--border);border-radius:10px;padding:2px;background:#fff;cursor:pointer;}
 .color-blanco{width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid var(--border);}
+
+/* Stats del equipo bajo el calendario: letra pequeña y negra */
+#statsEquipo,#statsEquipo .hint,#statsEquipo .st-sub,#statsEquipo .st-tbl th,#statsEquipo .st-tbl td,#statsEquipo .st-row,#statsEquipo .tile b,#statsEquipo .tile span,#statsEquipo .card h3{color:#000;}
+#statsEquipo .tile.accent b{color:#000;}
+#statsEquipo .card{padding:12px;margin-bottom:10px;}
+#statsEquipo .card h3{font-size:12px;margin-bottom:8px;}
+#statsEquipo .st-tbl{font-size:10.5px;}
+#statsEquipo .st-tbl th{font-size:8.5px;padding:4px 2px;}
+#statsEquipo .st-tbl td{padding:4px 2px;}
+#statsEquipo .st-row{font-size:10.5px;padding:5px 0;}
+#statsEquipo .st-sub{font-size:9px;}
+#statsEquipo .hint{font-size:10px;}
+#statsEquipo .st-grid{gap:5px;margin-bottom:6px;}
+#statsEquipo .tile{padding:6px 2px;}
+#statsEquipo .tile b{font-size:15px;}
+#statsEquipo .tile span{font-size:8px;}
+#statsEquipo .st-chip{width:22px;height:22px;font-size:10px;color:#fff;}
+#statsEquipo .st-res{font-size:11px;padding:2px 8px;color:#fff;}
+/* Fichas: azul y blanco alternando */
+.ficha-chip{border:2px solid var(--team);}
+.ficha-chip:nth-child(4n+2),.ficha-chip:nth-child(4n+3){background:#fff;color:var(--team);}
+.ficha-chip:nth-child(4n+2) .fc-sub,.ficha-chip:nth-child(4n+3) .fc-sub{color:var(--team-dark);}
+.ficha-chip:nth-child(4n+2) .dorsal-badge,.ficha-chip:nth-child(4n+3) .dorsal-badge{background:var(--team);color:#fff;border-color:var(--team);}
 </style>
 </head>
 <body>
@@ -606,7 +629,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
         </div>
       </div>
 
-      <div class="card" id="statsCard" style="display:none">
+      <div class="card" id="statsCard" style="display:none !important">
         <h3>Estadísticas de la temporada</h3>
         <div class="table-scroll">
           <table id="statsTable">
@@ -627,6 +650,11 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
             <tbody id="statsTableBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <div id="statsSeccion">
+        <div id="tarjetasAvisoStats"></div>
+        <div id="statsEquipo"></div>
       </div>
 
       <div class="card" id="fichasCard" style="display:none">
@@ -826,13 +854,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
       <p class="muted small" style="text-align:center;margin-top:-4px">Versión de la app: <span id="appVersionLabel"></span></p>
     </section>
 
-    <!-- TAB ESTADÍSTICAS -->
-    <section id="tab-estadisticas" class="tab-panel">
-      <div class="section-header"><h2>Estadísticas</h2></div>
-      <div id="tarjetasAvisoStats"></div>
-      <p class="hint">Solo partidos oficiales (liga y copa) con resultado guardado. Los amistosos no cuentan.</p>
-      <div id="statsEquipo"></div>
-    </section>
+
 
   </main>
 
@@ -840,10 +862,6 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
     <button class="nav-btn active" data-tab="minutos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg>
       <span>Minutos</span>
-    </button>
-    <button class="nav-btn" data-tab="estadisticas">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
-      <span>Stats</span>
     </button>
     <button class="nav-btn" data-tab="multas">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 100 7"/><path d="M8 11h5M8 13h4"/></svg>
@@ -904,7 +922,7 @@ details.card summary b{font-weight:600;color:var(--muted);font-size:13px;}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/12/2026 - 23:10 The Coach Box';
+const APP_VERSION = '20/12/2026 - 23:20 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
