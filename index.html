@@ -570,6 +570,13 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 .tab-panel .card.pl.cerrada > :not(.pl-cab){display:none!important;}
 .tab-panel .card.pl.cerrada > .pl-cab{margin-bottom:0!important;}
 .tab-panel .partido-card .marcador{cursor:pointer;margin-bottom:0;}
+.tab-panel .partido-card .partido-info{width:100%;}
+.tab-panel .partido-card .row-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;margin:0;}
+.tab-panel .partido-card.cerrada .row-actions{display:none;}
+.tab-panel .partido-card .row-actions button{width:100%;height:auto;min-height:44px;margin:0;font-size:14px;border-radius:40px;}
+.tab-panel .partido-card .row-actions .icon-btn{border:1px solid var(--border);}
+.mk-nombre{font-size:11px!important;overflow-wrap:break-word!important;hyphens:auto;}
+.marcador b{min-width:30px!important;}
 .cal-escudo{width:68%;max-width:34px;height:auto;max-height:48%;object-fit:contain;background:#fff;border-radius:5px;padding:1px;}
 </style>
 </head>
@@ -909,7 +916,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '27/12/2026 - 19:00 The Coach Box';
+const APP_VERSION = '27/12/2026 - 22:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1927,9 +1934,9 @@ function renderMinutosTab(){
           <button class="btn-small" onclick="abrirModalVideos('${p.id}')">🎥 Vídeos</button>
           <button class="btn-small" onclick="abrirModalResultado('${p.id}')">Resultado</button>
           <button class="btn-small" onclick="abrirModalGolesTarjetas('${p.id}')">⚽ Goles/tarjetas</button>
-          <button class="icon-btn" onclick="abrirModalPartido('${p.id}')">✎</button>
-          <button class="icon-btn" onclick="generarConvocatoriaPDF('${p.id}')">PDF</button>
-          <button class="icon-btn danger" onclick="borrarPartido('${p.id}')">🗑</button>
+          <button class="icon-btn" onclick="abrirModalPartido('${p.id}')">✎ Editar partido</button>
+          <button class="icon-btn" onclick="generarConvocatoriaPDF('${p.id}')">📄 PDF convocatoria</button>
+          <button class="icon-btn danger" onclick="borrarPartido('${p.id}')">🗑 Borrar partido</button>
         </div>
       </div>`;
     }).join('');
