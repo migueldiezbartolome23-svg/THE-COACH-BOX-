@@ -364,7 +364,7 @@ body.ficha-open{overflow:hidden;}
 .mj-fine.paid .mj-fine-main strong{color:var(--muted);}
 .btn-cobrar{background:#1E8E4E;color:#fff;border:none;border-radius:9px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;}
 .btn-undo{background:#EEF0F4;color:var(--text);border:none;border-radius:9px;padding:9px 11px;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;}
-.mj-actions{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:12px;}
+.mj-actions{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;margin-top:12px;}
 .mj-actions button{padding:11px 6px;font-size:12.5px;}
 details.card summary{cursor:pointer;font-family:'Oswald',sans-serif;text-transform:uppercase;color:var(--navy);font-size:14px;letter-spacing:.03em;display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;}
 details.card summary::-webkit-details-marker{display:none;}
@@ -620,7 +620,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
     <!-- TAB MULTAS -->
     <section id="tab-multas" class="tab-panel">
-      <div class="section-header"><h2>Multas</h2><button class="btn-primary" onclick="abrirModalMulta()">+ Multa</button></div>
+      <div class="section-header"><h2>Multas</h2><div style="display:flex;gap:8px"><button class="btn-secondary" onclick="abrirModalCongelar()">❄️ Congelar</button><button class="btn-primary" onclick="abrirModalMulta()">+ Multa</button></div></div>
 
       <div id="multasAlert" class="alert-banner" style="display:none"></div>
 
@@ -632,6 +632,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
             <div class="mul-mini"><span>Fondo total</span><b id="totalFondo">0,00 €</b></div>
           </div>
         </div>
+        <p class="hint" id="fondoDetalle" style="margin:10px 0 0"></p>
         <div class="mul-share">
           <button type="button" class="btn-primary" onclick="compartirPendientes(null,false)">📤 Compartir pendientes</button>
           <button type="button" class="btn-secondary" onclick="compartirPendientes(null,true)">🖼️ Imagen con detalle</button>
@@ -640,6 +641,8 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
       </div>
 
       <div class="card" id="sancionesCard" style="display:none"></div>
+
+      <div class="card" id="congelacionesCard" style="display:none"></div>
 
       <div class="segmented mul-filtro" id="multasFiltro">
         <button type="button" class="seg-btn" data-f="pendientes" onclick="setMultasFiltro('pendientes')">Pendientes</button>
@@ -658,6 +661,18 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
         </div>
         <button class="btn-primary" style="width:100%" onclick="registrarIngreso()">Añadir ingreso</button>
         <div id="ingresosList" class="list-simple" style="margin-top:10px"></div>
+      </details>
+
+      <details class="card" id="gastosCard">
+        <summary><span>Gastos</span><b id="totalGastos">0,00 €</b></summary>
+        <p class="hint">Lo que se paga con el dinero de las multas: comidas de equipo, material, trofeos… Se restan del fondo total.</p>
+        <label>Concepto<input type="text" id="gastoConcepto" placeholder="Ej: Comida de Navidad"></label>
+        <div class="form-grid">
+          <label>Importe (€)<input type="number" id="gastoImporte" step="0.5" min="0"></label>
+          <label>Fecha<input type="date" id="gastoFecha"></label>
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="registrarGasto()">Añadir gasto</button>
+        <div id="gastosList" class="list-simple" style="margin-top:10px"></div>
       </details>
     </section>
 
@@ -864,7 +879,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '20/12/2026 - 23:40 The Coach Box';
+const APP_VERSION = '26/12/2026 - 19:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -881,7 +896,7 @@ try{
   firebase.initializeApp(FIREBASE_CONFIG);
   fbDb = firebase.database();
 }catch(e){ console.error('Error inicializando Firebase', e); }
-const STORAGE_KEYS = { jugadores:'jugadores', entrenadores:'entrenadores', config:'config', partidos:'partidos', multas:'multas', catalogo:'catalogo_multas', ejercicios:'ejercicios', tests:'tests_fisicos', ingresos:'ingresos', balonParado:'balon_parado', tareas:'tareas' };
+const STORAGE_KEYS = { jugadores:'jugadores', entrenadores:'entrenadores', config:'config', partidos:'partidos', multas:'multas', catalogo:'catalogo_multas', ejercicios:'ejercicios', tests:'tests_fisicos', ingresos:'ingresos', balonParado:'balon_parado', tareas:'tareas', gastos:'gastos', congelaciones:'congelaciones' };
 
 const CATALOGO_DEFAULT = [
   ['Retraso injustificado en entrenamiento',1.00],
@@ -1029,7 +1044,7 @@ const FORMACIONES_POSICIONES = {
   ]
 };
 
-let state = { jugadores:[], entrenadores:[], config:{...CONFIG_DEFAULT}, partidos:[], multas:[], catalogo:[], ejercicios:[], tests:[], ingresos:[], balonParado:[], tareas:[] };
+let state = { jugadores:[], entrenadores:[], config:{...CONFIG_DEFAULT}, partidos:[], multas:[], catalogo:[], ejercicios:[], tests:[], ingresos:[], balonParado:[], tareas:[], gastos:[], congelaciones:[] };
 let currentSort = { key:'minutos', dir:'desc' };
 let minutosView = 'calendario';
 let calFecha = new Date();
@@ -1103,6 +1118,8 @@ function getArrayForKey(key){
   if(key === STORAGE_KEYS.ejercicios) return state.ejercicios;
   if(key === STORAGE_KEYS.tests) return state.tests;
   if(key === STORAGE_KEYS.ingresos) return state.ingresos;
+  if(key === STORAGE_KEYS.gastos) return state.gastos;
+  if(key === STORAGE_KEYS.congelaciones) return state.congelaciones;
   if(key === STORAGE_KEYS.balonParado) return state.balonParado;
   if(key === STORAGE_KEYS.tareas) return state.tareas;
   return [];
@@ -1116,6 +1133,8 @@ function setArrayForKey(key, arr){
   else if(key === STORAGE_KEYS.ejercicios){ state.ejercicios = arr; renderEntrenamientosTab(); }
   else if(key === STORAGE_KEYS.tests){ state.tests = arr; renderEntrenamientosTab(); }
   else if(key === STORAGE_KEYS.ingresos){ state.ingresos = arr; renderMultasTab(); }
+  else if(key === STORAGE_KEYS.gastos){ state.gastos = arr; renderMultasTab(); }
+  else if(key === STORAGE_KEYS.congelaciones){ state.congelaciones = arr; renderMultasTab(); }
   else if(key === STORAGE_KEYS.balonParado){ state.balonParado = arr; renderEntrenamientosTab(); }
   else if(key === STORAGE_KEYS.tareas){ state.tareas = arr; renderTareasCard(); }
 }
@@ -1137,7 +1156,7 @@ function migrarConvocatoria(partidos){
 }
 
 async function init(){
-  const [jugadoresLocal, entrenadoresLocal, rosterViejoLocal, configLocal, partidosLocal, multasLocal, catalogoLocal, ejerciciosLocal, testsLocal, ingresosLocal, balonParadoLocal, tareasLocal] = await Promise.all([
+  const [jugadoresLocal, entrenadoresLocal, rosterViejoLocal, configLocal, partidosLocal, multasLocal, catalogoLocal, ejerciciosLocal, testsLocal, ingresosLocal, balonParadoLocal, tareasLocal, gastosLocal, congelacionesLocal] = await Promise.all([
     loadKey(STORAGE_KEYS.jugadores, null),
     loadKey(STORAGE_KEYS.entrenadores, null),
     loadKey('roster', null),
@@ -1149,7 +1168,9 @@ async function init(){
     loadKey(STORAGE_KEYS.tests, []),
     loadKey(STORAGE_KEYS.ingresos, []),
     loadKey(STORAGE_KEYS.balonParado, []),
-    loadKey(STORAGE_KEYS.tareas, [])
+    loadKey(STORAGE_KEYS.tareas, []),
+    loadKey(STORAGE_KEYS.gastos, []),
+    loadKey(STORAGE_KEYS.congelaciones, [])
   ]);
 
   // CLAVE: comprobamos primero qué hay YA en Firebase antes de decidir nada. Si una sesión
@@ -1217,7 +1238,11 @@ async function init(){
   state.ingresos = hay(STORAGE_KEYS.ingresos) ? normalizarArray(remoto[STORAGE_KEYS.ingresos]) : (ingresosLocal || []);
   state.balonParado = hay(STORAGE_KEYS.balonParado) ? normalizarArray(remoto[STORAGE_KEYS.balonParado]) : (balonParadoLocal || []);
   state.tareas = hay(STORAGE_KEYS.tareas) ? normalizarArray(remoto[STORAGE_KEYS.tareas]) : (tareasLocal || []);
+  state.gastos = hay(STORAGE_KEYS.gastos) ? normalizarArray(remoto[STORAGE_KEYS.gastos]) : (gastosLocal || []);
+  state.congelaciones = hay(STORAGE_KEYS.congelaciones) ? normalizarArray(remoto[STORAGE_KEYS.congelaciones]) : (congelacionesLocal || []);
   await saveKey(STORAGE_KEYS.tareas, state.tareas);
+  await saveKey(STORAGE_KEYS.gastos, state.gastos);
+  await saveKey(STORAGE_KEYS.congelaciones, state.congelaciones);
   await saveKey(STORAGE_KEYS.multas, state.multas);
   await saveKey(STORAGE_KEYS.ejercicios, state.ejercicios);
   await saveKey(STORAGE_KEYS.tests, state.tests);
@@ -1251,6 +1276,8 @@ function aplicarDatosRemotos(remoto){
   if(remoto[STORAGE_KEYS.ingresos]) state.ingresos = normalizarArray(remoto[STORAGE_KEYS.ingresos]);
   if(remoto[STORAGE_KEYS.balonParado]) state.balonParado = normalizarArray(remoto[STORAGE_KEYS.balonParado]);
   if(remoto[STORAGE_KEYS.tareas]) state.tareas = normalizarArray(remoto[STORAGE_KEYS.tareas]);
+  if(remoto[STORAGE_KEYS.gastos]) state.gastos = normalizarArray(remoto[STORAGE_KEYS.gastos]);
+  if(remoto[STORAGE_KEYS.congelaciones]) state.congelaciones = normalizarArray(remoto[STORAGE_KEYS.congelaciones]);
 }
 
 function activarSincronizacionEnVivo(){
@@ -1301,6 +1328,14 @@ function activarSincronizacionEnVivo(){
   fbDb.ref(STORAGE_KEYS.tareas).on('value', snap => {
     state.tareas = snap.val() ? normalizarArray(snap.val()) : [];
     renderTareasCard();
+  });
+  fbDb.ref(STORAGE_KEYS.gastos).on('value', snap => {
+    state.gastos = snap.val() ? normalizarArray(snap.val()) : [];
+    renderMultasTab();
+  });
+  fbDb.ref(STORAGE_KEYS.congelaciones).on('value', snap => {
+    state.congelaciones = snap.val() ? normalizarArray(snap.val()) : [];
+    renderMultasTab();
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -4308,11 +4343,14 @@ function mPartPrevioActualizar(){
 function renderMultasTab(){
   const f = document.getElementById('ingresoFecha');
   if(f && !f.value) f.value = todayISO();
+  const gf = document.getElementById('gastoFecha'); if(gf && !gf.value) gf.value = todayISO();
   renderMultasResumen();
   renderSancionesPendientes();
   renderMultasLista();
   renderMultasAlert();
   renderIngresosList();
+  renderGastosList();
+  renderCongelaciones();
 }
 let multasFiltro = 'pendientes';
 const multasAbiertos = {};
@@ -4473,18 +4511,41 @@ function multaTodos(todos){
   multaForm.jugadores = todos ? state.jugadores.filter(j => !j.filial).map(j => j.id) : [];
   multaRender();
 }
-function calcularRecargo(fechaISO, refDate){
-  const fecha = new Date(fechaISO + 'T00:00:00');
-  const ref = refDate || new Date();
-  const dias = Math.floor((ref - fecha) / 86400000);
+/* ===================== CONGELAR MULTAS (vacaciones, lesión, semanas sin venir) ===================== */
+const CG_MOTIVOS = {vacaciones:'Vacaciones', lesion:'Lesión', ausencia:'Semanas sin venir', otro:'Otro'};
+function diaNum(iso){ return Math.floor(new Date(iso + 'T00:00:00Z').getTime() / 86400000); }
+function diaNumDeFecha(d){ return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function cgIds(c){ return Array.isArray(c.jugadorIds) ? c.jugadorIds : Object.values(c.jugadorIds || {}); }
+function congelacionesDe(jugadorId){ return state.congelaciones.filter(c => c.ambito === 'equipo' || (jugadorId && cgIds(c).includes(jugadorId))); }
+/* Días del tramo [desdeNum, refNum) en los que el jugador (o todo el equipo) tenía las multas congeladas. */
+function diasCongelados(jugadorId, desdeNum, refNum){
+  const iv = congelacionesDe(jugadorId)
+    .map(c => [Math.max(diaNum(c.desde), desdeNum), Math.min(c.hasta ? diaNum(c.hasta) + 1 : refNum + 1, refNum)])
+    .filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+  let total = 0, cur = null;
+  iv.forEach(([a, b]) => { if(!cur) cur = [a, b]; else if(a <= cur[1]) cur[1] = Math.max(cur[1], b); else { total += cur[1] - cur[0]; cur = [a, b]; } });
+  if(cur) total += cur[1] - cur[0];
+  return total;
+}
+function estadoCongelacion(c){
+  const hoy = diaNumDeFecha(new Date()), a = diaNum(c.desde), b = c.hasta ? diaNum(c.hasta) : null;
+  if(a > hoy) return 'programada';
+  if(b !== null && b < hoy) return 'terminada';
+  return 'activa';
+}
+function jugadorCongeladoHoy(jugadorId){ return congelacionesDe(jugadorId).some(c => estadoCongelacion(c) === 'activa'); }
+/* El plazo (2 semanas) y el recargo de 0,50 €/semana solo corren los días que NO están congelados. */
+function calcularRecargo(fechaISO, jugadorId, refDate){
+  const refNum = diaNumDeFecha(refDate || new Date()), fNum = diaNum(fechaISO);
+  let dias = refNum - fNum;
+  if(dias > 0) dias -= diasCongelados(jugadorId, fNum, refNum);
   const gracia = 14;
   if(dias <= gracia) return 0;
-  const semanas = Math.ceil((dias - gracia) / 7);
-  return semanas * 0.5;
+  return Math.ceil((dias - gracia) / 7) * 0.5;
 }
 function importeActual(multa){
   if(multa.pagada) return multa.importeFinal != null ? multa.importeFinal : multa.importeBase;
-  return multa.importeBase + calcularRecargo(multa.fecha);
+  return multa.importeBase + calcularRecargo(multa.fecha, multa.jugadorId);
 }
 async function registrarMulta(){
   const importe = parseFloat(document.getElementById('multaImporte').value);
@@ -4565,11 +4626,11 @@ function resumenMultasJugador(j, propias){
   };
 }
 function filaMultaHtml(m){
-  const recargo = !m.pagada ? calcularRecargo(m.fecha) : 0;
+  const recargo = !m.pagada ? calcularRecargo(m.fecha, m.jugadorId) : 0;
   const total = importeActual(m);
   const sub = m.pagada
     ? `${formatDateShort(m.fecha)} · pagada el ${formatDateShort(m.fechaPago || m.fecha)}`
-    : `${formatDateShort(m.fecha)}${recargo > 0 ? ` · <span class="late">+${money(recargo)} recargo</span>` : ''}`;
+    : `${formatDateShort(m.fecha)}${recargo > 0 ? ` · <span class="late">+${money(recargo)} recargo</span>` : ''}${jugadorCongeladoHoy(m.jugadorId) ? ' · ❄️ recargo en pausa' : ''}`;
   return `
     <div class="mj-fine ${m.pagada ? 'paid' : ''}">
       <div class="mj-fine-main"><strong>${escapeHtml(m.motivo)}</strong><small>${sub}</small></div>
@@ -4613,7 +4674,7 @@ function renderMultasLista(){
     <div class="mj-card ${abierto ? 'open' : ''} ${r.pendiente > 0 && multasFiltro !== 'pagadas' ? 'debt' : (r.pagado > 0 ? 'okc' : '')}">
       <button type="button" class="mj-head" onclick="toggleMultasJugador('${id}')">
         ${real ? avatarHtml(r.j) : '<span class="dorsal-badge">?</span>'}
-        <span class="mj-name"><strong>${escapeHtml(formatName(r.j.nombre))}</strong><small>${sub}</small></span>
+        <span class="mj-name"><strong>${escapeHtml(formatName(r.j.nombre))}</strong><small>${sub}${(r.j.id !== '__sin_jugador' && jugadorCongeladoHoy(r.j.id)) ? ' · ❄️ congelado' : ''}</small></span>
         <span class="mj-amt ${claseImp}">${textoImp}</span>
         <span class="mj-chev">▶</span>
       </button>
@@ -4625,6 +4686,7 @@ function renderMultasLista(){
           ${r.pend.length ? `<button type="button" class="btn-cobrar" onclick="marcarTodoPagado('${id}')">✓ Cobrar todo · ${money(r.pendiente)}</button>` : '<span></span>'}
           ${r.pend.length ? `<button type="button" class="btn-secondary" onclick="compartirPendientes('${id}', true)">📤 Enviar</button>` : '<span></span>'}
           <button type="button" class="btn-secondary" onclick="abrirModalMulta('${id}')">+ Multa</button>
+          <button type="button" class="btn-secondary" onclick="abrirModalCongelar('${id}')">❄️</button>
         </div>` : ''}
       </div>` : ''}
     </div>`;
@@ -4647,13 +4709,13 @@ function textoPendientes(jugadorId, conDetalle){
     if(conDetalle){
       L.push(`${r.j.dorsal} · ${nombre} — ${money(r.pendiente)}`);
       r.pend.forEach(m => {
-        const rec = calcularRecargo(m.fecha);
+        const rec = calcularRecargo(m.fecha, m.jugadorId);
         if(rec > 0) hayRecargo = true;
         L.push(`   · ${formatDateShort(m.fecha)} ${m.motivo} — ${money(m.importeBase)}${rec > 0 ? ` (+${money(rec)} recargo)` : ''}`);
       });
       L.push('');
     } else {
-      r.pend.forEach(m => { if(calcularRecargo(m.fecha) > 0) hayRecargo = true; });
+      r.pend.forEach(m => { if(calcularRecargo(m.fecha, m.jugadorId) > 0) hayRecargo = true; });
       L.push(`• ${nombre} — ${money(r.pendiente)}`);
     }
   });
@@ -4682,7 +4744,7 @@ async function imagenPendientes(jugadorId, conDetalle){
   const W = 1080, PAD = 44, HEAD = 250, GAP = 18;
   const rowH = r => 104 + (conDetalle ? r.pend.length * 42 + 10 : 0);
   const total = filas.reduce((s, r) => s + r.pendiente, 0);
-  const hayRecargo = filas.some(r => r.pend.some(m => calcularRecargo(m.fecha) > 0));
+  const hayRecargo = filas.some(r => r.pend.some(m => calcularRecargo(m.fecha, m.jugadorId) > 0));
   const mostrarTotal = filas.length > 1;
   const H = HEAD + 34 + filas.reduce((s, r) => s + rowH(r) + GAP, 0) + (mostrarTotal ? 170 : 0) + (hayRecargo ? 40 : 0) + 110;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -4722,7 +4784,7 @@ async function imagenPendientes(jugadorId, conDetalle){
     } else {
       c.strokeStyle = '#E4E6EC'; c.lineWidth = 2; c.beginPath(); c.moveTo(PAD + 36, y + 96); c.lineTo(W - PAD - 36, y + 96); c.stroke();
       r.pend.forEach((m, i) => {
-        const ly = y + 128 + i * 42, rec = calcularRecargo(m.fecha);
+        const ly = y + 128 + i * 42, rec = calcularRecargo(m.fecha, m.jugadorId);
         c.textBaseline = 'middle';
         c.textAlign = 'right'; c.font = `600 26px ${IN}`; c.fillStyle = rec > 0 ? '#155FA6' : '#0F1E3D';
         const imp = money(importeActual(m)); c.fillText(imp, amtX, ly);
@@ -4946,7 +5008,7 @@ async function generarPDFPendientes(){
     doc.setTextColor(...NAVY); doc.text(fmt(r.pendiente), W - M, y, {align:'right'});
     y += 6.5;
     r.pend.forEach(m => {
-      const rec = calcularRecargo(m.fecha);
+      const rec = calcularRecargo(m.fecha, m.jugadorId);
       const lineas = doc.splitTextToSize(m.motivo, CW - 48);
       const h = Math.max(7, lineas.length * 4.6 + 2.4);
       salto(h + 1);
@@ -5009,15 +5071,122 @@ async function compartirPendientesPDF(){
     <p class="hint">Tu navegador no permite compartir el archivo directamente. Descárgalo y envíalo desde ahí.</p>
     <div class="modal-actions"><a class="btn-primary" style="text-decoration:none;display:inline-block" href="${url}" download="${nombre}">Descargar PDF</a><button class="btn-secondary" onclick="closeModal()">Cerrar</button></div>`);
 }
+let cgForm = {ambito:'equipo', jugadores:[]};
+function abrirModalCongelar(jugadorId){
+  cgForm = {ambito: jugadorId ? 'jugadores' : 'equipo', jugadores: jugadorId ? [jugadorId] : []};
+  openModal(`
+    <h3>❄️ Congelar multas</h3>
+    <p class="hint">Mientras esté congelado no corre el plazo de 2 semanas ni se suma el recargo de 0,50 € por semana. Al terminar, el reloj sigue por donde iba.</p>
+    <div class="mf-label" style="margin-top:6px">¿A quién?</div>
+    <div class="segmented mul-filtro" id="cgAmbito"></div>
+    <div class="mf-grid mf-grid3" id="cgJugadores"></div>
+    <div class="mf-label">Motivo</div>
+    <label><select id="cgMotivo">${Object.entries(CG_MOTIVOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <div class="form-grid">
+      <label>Desde<input type="date" id="cgDesde" value="${todayISO()}"></label>
+      <label>Hasta (opcional)<input type="date" id="cgHasta"></label>
+    </div>
+    <p class="hint" style="margin-top:-4px">Si dejas «Hasta» vacío, queda congelado hasta que pulses «Terminar hoy».</p>
+    <label>Nota (opcional)<input type="text" id="cgNota" placeholder="Ej: lesión de rodilla, vuelve en enero"></label>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn-primary" onclick="guardarCongelacion()">Congelar</button>
+    </div>`);
+  cgRender();
+}
+function cgRender(){
+  const am = document.getElementById('cgAmbito'); if(!am) return;
+  am.innerHTML = `<button type="button" class="seg-btn ${cgForm.ambito === 'equipo' ? 'active' : ''}" onclick="cgSetAmbito('equipo')">Todo el equipo</button><button type="button" class="seg-btn ${cgForm.ambito === 'jugadores' ? 'active' : ''}" onclick="cgSetAmbito('jugadores')">Jugadores concretos</button>`;
+  const g = document.getElementById('cgJugadores');
+  if(cgForm.ambito === 'equipo'){ g.style.display = 'none'; return; }
+  g.style.display = 'grid';
+  g.innerHTML = [...state.jugadores].filter(j => !j.filial).sort(comparaPosicion).map(j => `<button type="button" class="mf-p ${cgForm.jugadores.includes(j.id) ? 'sel' : ''}" onclick="cgToggleJug('${j.id}')"><span>${j.dorsal}</span>${escapeHtml(formatName(j.nombre))}</button>`).join('');
+}
+function cgSetAmbito(a){ cgForm.ambito = a; cgRender(); }
+function cgToggleJug(id){ cgForm.jugadores = cgForm.jugadores.includes(id) ? cgForm.jugadores.filter(x => x !== id) : [...cgForm.jugadores, id]; cgRender(); }
+async function guardarCongelacion(){
+  const desde = document.getElementById('cgDesde').value, hasta = document.getElementById('cgHasta').value;
+  if(!desde){ showToast('Pon la fecha de inicio.'); return; }
+  if(hasta && hasta < desde){ showToast('«Hasta» no puede ser anterior a «Desde».'); return; }
+  if(cgForm.ambito === 'jugadores' && !cgForm.jugadores.length){ showToast('Elige al menos un jugador.'); return; }
+  const item = {id:uid(), ambito: cgForm.ambito, jugadorIds: cgForm.ambito === 'jugadores' ? [...cgForm.jugadores] : [], motivo: document.getElementById('cgMotivo').value, nota: document.getElementById('cgNota').value.trim(), desde, hasta: hasta || null, creada: Date.now()};
+  state.congelaciones.push(item);
+  closeModal();
+  await guardarColeccion(STORAGE_KEYS.congelaciones, {tipo:'upsert', item});
+  renderMultasTab();
+  showToast('Multas congeladas.');
+}
+async function terminarCongelacion(id){
+  const c = state.congelaciones.find(x => x.id === id); if(!c) return;
+  c.hasta = todayISO();
+  await guardarColeccion(STORAGE_KEYS.congelaciones, {tipo:'upsert', item: c});
+  renderMultasTab();
+  showToast('Congelación terminada: el reloj vuelve a correr desde mañana.');
+}
+async function borrarCongelacion(id){
+  if(!confirm('¿Borrar esta congelación? Los días congelados volverán a contar para el recargo.')) return;
+  state.congelaciones = state.congelaciones.filter(c => c.id !== id);
+  await guardarColeccion(STORAGE_KEYS.congelaciones, {tipo:'borrar', id});
+  renderMultasTab();
+}
+function renderCongelaciones(){
+  const el = document.getElementById('congelacionesCard'); if(!el) return;
+  const l = [...state.congelaciones].sort((a, b) => ({activa:0, programada:1, terminada:2}[estadoCongelacion(a)] - {activa:0, programada:1, terminada:2}[estadoCongelacion(b)]) || b.desde.localeCompare(a.desde));
+  if(!l.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'block';
+  const fila = c => {
+    const est = estadoCongelacion(c);
+    const quien = c.ambito === 'equipo' ? 'Todo el equipo' : cgIds(c).map(id => { const j = state.jugadores.find(x => x.id === id); return j ? formatName(j.nombre) : '—'; }).join(', ');
+    const rango = c.hasta ? `${formatDateShort(c.desde)} → ${formatDateShort(c.hasta)}` : `desde ${formatDateShort(c.desde)} · sin fecha de fin`;
+    return `<div class="mj-sanc ${est === 'terminada' ? 'done' : ''}" style="margin-top:8px;background:#EAF3FF;border-color:#BBD5F5;color:#1B3F6E">
+      <span><strong>❄️ ${escapeHtml(quien)}</strong> — ${CG_MOTIVOS[c.motivo] || 'Otro'}${est === 'activa' ? ' · <strong>activa</strong>' : (est === 'programada' ? ' · programada' : ' · terminada')}<br><span class="muted small">${rango}${c.nota ? ' · ' + escapeHtml(c.nota) : ''}</span></span>
+      <span style="display:flex;gap:6px">${est !== 'terminada' ? `<button type="button" onclick="terminarCongelacion('${c.id}')">Terminar hoy</button>` : ''}<button type="button" onclick="borrarCongelacion('${c.id}')">🗑</button></span>
+    </div>`;
+  };
+  el.innerHTML = `<h3>❄️ Congelaciones</h3>` + l.map(fila).join('');
+}
+async function registrarGasto(){
+  const concepto = document.getElementById('gastoConcepto').value.trim();
+  const importe = parseFloat(document.getElementById('gastoImporte').value);
+  const fecha = document.getElementById('gastoFecha').value;
+  if(!concepto || isNaN(importe) || !fecha){ showToast('Completa concepto, importe y fecha.'); return; }
+  const nuevo = {id:uid(), concepto, importe, fecha};
+  state.gastos.push(nuevo);
+  await guardarColeccion(STORAGE_KEYS.gastos, {tipo:'upsert', item: nuevo});
+  document.getElementById('gastoConcepto').value = ''; document.getElementById('gastoImporte').value = '';
+  renderMultasTab();
+  showToast('Gasto añadido.');
+}
+async function borrarGasto(id){
+  if(!confirm('¿Borrar este gasto?')) return;
+  state.gastos = state.gastos.filter(g => g.id !== id);
+  await guardarColeccion(STORAGE_KEYS.gastos, {tipo:'borrar', id});
+  renderMultasTab();
+  showToast('Gasto eliminado.');
+}
+function renderGastosList(){
+  const sorted = [...state.gastos].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  const el = document.getElementById('gastosList'); if(!el) return;
+  if(!sorted.length){ el.innerHTML = '<div class="empty-state"><p>Aún no hay gastos registrados.</p></div>'; return; }
+  el.innerHTML = sorted.map(g => `
+    <div class="list-row">
+      <span class="list-name">${escapeHtml(g.concepto)}<br><span class="muted small">${formatDateShort(g.fecha)}</span></span>
+      <strong style="color:var(--red-dark)">−${money(g.importe)}</strong>
+      <div class="row-actions"><button class="icon-btn danger" onclick="borrarGasto('${g.id}')">🗑</button></div>
+    </div>`).join('');
+}
 function renderMultasResumen(){
   const totalCobrado = state.multas.filter(m=>m.pagada).reduce((s,m)=> s + importeCobrado(m),0);
   const totalPendiente = state.multas.filter(m=>!m.pagada).reduce((s,m)=> s + importeActual(m), 0);
   const totalIngresos = state.ingresos.reduce((s,i) => s + (Number(i.importe)||0), 0);
+  const totalGastos = state.gastos.reduce((s,g) => s + (Number(g.importe)||0), 0);
   const deudores = new Set(state.multas.filter(m=>!m.pagada).map(m => m.jugadorId)).size;
   document.getElementById('totalCobrado').textContent = money(totalCobrado);
   document.getElementById('totalPendiente').textContent = money(totalPendiente);
   document.getElementById('totalIngresos').textContent = money(totalIngresos);
-  document.getElementById('totalFondo').textContent = money(totalCobrado + totalIngresos);
+  document.getElementById('totalGastos').textContent = money(totalGastos);
+  document.getElementById('totalFondo').textContent = money(totalCobrado + totalIngresos - totalGastos);
+  document.getElementById('fondoDetalle').textContent = `Fondo = multas cobradas ${money(totalCobrado)}${totalIngresos ? ' + otros ingresos ' + money(totalIngresos) : ''} − gastos ${money(totalGastos)}`;
   document.getElementById('pendienteSub').textContent = deudores
     ? `${deudores} jugador${deudores===1?'':'es'} por pagar`
     : 'Todo al día 🎉';
@@ -5054,10 +5223,10 @@ function renderIngresosList(){
     </div>`).join('');
 }
 function renderMultasAlert(){
-  const vencidas = state.multas.filter(m => !m.pagada && calcularRecargo(m.fecha) > 0);
+  const vencidas = state.multas.filter(m => !m.pagada && calcularRecargo(m.fecha, m.jugadorId) > 0);
   const banner = document.getElementById('multasAlert');
   if(vencidas.length === 0){ banner.style.display = 'none'; return; }
-  const recargoTotal = vencidas.reduce((s,m) => s + calcularRecargo(m.fecha), 0);
+  const recargoTotal = vencidas.reduce((s,m) => s + calcularRecargo(m.fecha, m.jugadorId), 0);
   banner.style.display = 'flex';
   banner.innerHTML = `⚠️ ${vencidas.length} multa(s) con más de 2 semanas sin pagar — recargo acumulado: ${money(recargoTotal)}`;
 }
@@ -5590,9 +5759,9 @@ async function borrarMotivo(id){
   renderCatalogoList(); renderMultasTab();
 }
 async function confirmarBorrarTodo(){
-  if(!confirm('Esto borrará TODOS los datos: jugadores, entrenadores, partidos, multas, ingresos, ejercicios, tests, balón parado y tareas. ¿Seguro?')) return;
+  if(!confirm('Esto borrará TODOS los datos: jugadores, entrenadores, partidos, multas, ingresos, gastos, congelaciones, ejercicios, tests, balón parado y tareas. ¿Seguro?')) return;
   if(!confirm('De verdad, ¿seguro? Esta acción no se puede deshacer.')) return;
-  state.jugadores = []; state.entrenadores = []; state.partidos = []; state.multas = []; state.ejercicios = []; state.tests = []; state.ingresos = []; state.balonParado = []; state.tareas = [];
+  state.jugadores = []; state.entrenadores = []; state.partidos = []; state.multas = []; state.ejercicios = []; state.tests = []; state.ingresos = []; state.balonParado = []; state.tareas = []; state.gastos = []; state.congelaciones = [];
   state.catalogo = CATALOGO_DEFAULT.map(c => ({...c}));
   state.config = {...CONFIG_DEFAULT};
   await Promise.all([
@@ -5606,7 +5775,9 @@ async function confirmarBorrarTodo(){
     saveKey(STORAGE_KEYS.tests, []),
     saveKey(STORAGE_KEYS.ingresos, []),
     saveKey(STORAGE_KEYS.balonParado, []),
-    saveKey(STORAGE_KEYS.tareas, [])
+    saveKey(STORAGE_KEYS.tareas, []),
+    saveKey(STORAGE_KEYS.gastos, []),
+    saveKey(STORAGE_KEYS.congelaciones, [])
   ]);
   renderAll();
   showToast('Datos borrados.');
