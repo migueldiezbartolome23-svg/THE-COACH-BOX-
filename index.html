@@ -629,6 +629,12 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
       <div id="tarjetasAviso"></div>
 
+      <div class="card" id="fichasCard" style="display:none">
+        <h3>Fichas de jugadores</h3>
+        <p class="hint">Toca un jugador para ver todos sus datos en una página aparte.</p>
+        <div class="fichas-grid" id="fichasGrid"></div>
+      </div>
+
       <div id="minutosEmpty" class="empty-state" style="display:none">
         <p>Aún no hay partidos registrados.</p>
         <button class="btn-primary" onclick="abrirModalPartido()">Añadir el primer partido</button>
@@ -639,12 +645,6 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
       <div id="tarjetasAvisoStats"></div>
       <button type="button" class="btn-primary" style="width:100%;margin-bottom:12px" onclick="compartirEstadisticasTemporadaPDF()">📄 Estadísticas de la temporada en PDF</button>
       <div id="statsEquipo"></div>
-
-      <div class="card" id="fichasCard" style="display:none">
-        <h3>Fichas de jugadores</h3>
-        <p class="hint">Toca un jugador para ver todos sus datos en una página aparte.</p>
-        <div class="fichas-grid" id="fichasGrid"></div>
-      </div>
 
     </section>
 
@@ -908,7 +908,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '27/12/2026 - 14:00 The Coach Box';
+const APP_VERSION = '27/12/2026 - 16:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1488,7 +1488,7 @@ function plClave(card, cab){
   return panel + '|' + (card.dataset.pid || (cab.matches('h3') ? cab : cab.querySelector('h3')).textContent.replace(/[0-9]+/g,'').trim());
 }
 function plAplicar(){
-  document.querySelectorAll('.tab-panel div.card:not(.plegable)').forEach(card => {
+  document.querySelectorAll('.tab-panel:not(#tab-calendario) div.card:not(.plegable)').forEach(card => {
     const cab = card.querySelector(':scope > .marcador, :scope > h3, :scope > .section-header');
     if(!cab || (!cab.matches('.marcador, h3') && !cab.querySelector('h3'))) return;
     card.classList.add('pl'); cab.classList.add('pl-cab');
