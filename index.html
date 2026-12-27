@@ -550,6 +550,26 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 .escudo-row img{width:84px;height:84px;object-fit:contain;background:var(--bg);border-radius:12px;padding:6px;flex-shrink:0}
 .escudo-btns{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
 .bp-prog{font-size:11px;font-weight:700;color:var(--muted)}.bp-prog.ok{color:#1F8A4C}
+.plegable summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;list-style:none;}
+.plegable summary::-webkit-details-marker{display:none;}
+.plegable summary h3{margin:0;}
+.plegable summary::after{content:"▾";color:var(--muted);}
+.plegable[open] summary{margin-bottom:12px;}
+.plegable[open] summary::after{content:"▴";}
+.marcador{display:flex;align-items:center;gap:6px;width:100%;background:linear-gradient(#fff,#e6e8ea);border-radius:40px;padding:5px;margin-bottom:10px;border:1px solid var(--border);color:#1f2a1c;}
+.marcador b{background:linear-gradient(#4a86c8 49%,#2f6097 50%,#4a86c8 52%);color:#fff;border-radius:5px;font-size:28px;min-width:34px;text-align:center;padding:4px 0;}
+.mk-nombre{flex:1;min-width:0;font-weight:800;font-size:12px;text-transform:uppercase;overflow-wrap:anywhere;}
+.mk-nombre.der{text-align:right;}
+.mk-escudo{width:40px;height:40px;flex:none;border-radius:50%;object-fit:contain;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.mk-btn{background:none;border:0;padding:0;margin-right:10px;cursor:pointer;}
+.nav-btn{min-width:0;font-size:9.5px!important;}
+.tab-panel .card.pl > .pl-cab{cursor:pointer;}
+.tab-panel .card.pl > h3.pl-cab,.tab-panel .card.pl > .pl-cab h3{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:1;}
+.tab-panel .card.pl h3.pl-cab::after,.tab-panel .card.pl > .pl-cab h3::after{content:"▴";color:var(--muted);}
+.tab-panel .card.pl.cerrada h3.pl-cab::after,.tab-panel .card.pl.cerrada > .pl-cab h3::after{content:"▾";}
+.tab-panel .card.pl.cerrada > :not(.pl-cab){display:none!important;}
+.tab-panel .card.pl.cerrada > .pl-cab{margin-bottom:0!important;}
+.tab-panel .partido-card .marcador{cursor:pointer;margin-bottom:0;}
 </style>
 </head>
 <body>
@@ -568,29 +588,11 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
   <main id="content">
 
     <!-- TAB MINUTOS -->
-    <section id="tab-minutos" class="tab-panel active">
-      <div class="section-header">
-        <h2>Minutos</h2>
-        <button class="btn-primary" onclick="abrirModalPartido()">+ Partido</button>
-      </div>
-
-      <div id="tarjetasAviso"></div>
-      <div class="card" id="tareasCard"></div>
-
-      <div class="conv-toolbar">
-        <button type="button" class="btn-ghost" id="viewListBtn" onclick="setMinutosView('lista')">Lista</button>
-        <button type="button" class="btn-ghost active-ghost" id="viewCalBtn" onclick="setMinutosView('calendario')">Calendario</button>
-      </div>
-
-      <div id="minutosEmpty" class="empty-state" style="display:none">
-        <p>Aún no hay partidos registrados.</p>
-        <button class="btn-primary" onclick="abrirModalPartido()">Añadir el primer partido</button>
-      </div>
-
-      <div id="partidosList" style="display:none"></div>
-
+    <section id="tab-calendario" class="tab-panel active">
+      <div class="section-header"><h2>Calendario</h2><button class="btn-primary" onclick="abrirModalPartido()">+ Partido</button></div>
       <div id="calendarioView" style="display:block">
         <div class="card">
+          <h3>Mes y entrenos</h3>
           <div class="cal-header">
             <button class="icon-btn" onclick="cambiarMes(-1)">‹</button>
             <strong id="calMesLabel"></strong>
@@ -605,6 +607,34 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
           </div>
         </div>
       </div>
+
+      
+      <div class="card" id="tareasCard"></div>
+      <div class="card">
+        <h3>Sorteo de equipos</h3>
+        <p class="hint">Marca quién ha venido al entrenamiento, elige cuántos equipos quieres y sortea. Puedes indicar parejas que no deben coincidir.</p>
+        <button class="btn-primary" style="width:100%" onclick="abrirSorteo()">Abrir sorteo</button>
+      </div>
+
+      
+    </section>
+
+    
+
+    <section id="tab-minutos" class="tab-panel">
+      <div class="section-header">
+        <h2>Minutos</h2>
+        <button class="btn-primary" onclick="abrirModalPartido()">+ Partido</button>
+      </div>
+
+      <div id="tarjetasAviso"></div>
+
+      <div id="minutosEmpty" class="empty-state" style="display:none">
+        <p>Aún no hay partidos registrados.</p>
+        <button class="btn-primary" onclick="abrirModalPartido()">Añadir el primer partido</button>
+      </div>
+
+      <div id="partidosList"></div>
 
       <div id="tarjetasAvisoStats"></div>
       <button type="button" class="btn-primary" style="width:100%;margin-bottom:12px" onclick="compartirEstadisticasTemporadaPDF()">📄 Estadísticas de la temporada en PDF</button>
@@ -687,8 +717,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
     <section id="tab-entrenamientos" class="tab-panel">
       <div class="section-header"><h2>Entrenamientos</h2></div>
 
-      <div class="card">
-        <h3>Test de Course Navette</h3>
+      <details class="card plegable"><summary><h3>Test de Course Navette</h3></summary>
         <p class="hint">Registra cada fecha en la que hagáis el test y anota el resultado de cada jugador para ver su progresión a lo largo de la temporada.</p>
         <button class="btn-primary" onclick="abrirModalTestFecha('course_navette')" style="width:100%;margin-bottom:10px">+ Nueva fecha de test</button>
         <div id="testFechasList_course_navette" class="list-simple"></div>
@@ -698,10 +727,9 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
             <tbody id="testFisicoBody_course_navette"></tbody>
           </table>
         </div>
-      </div>
+      </details>
 
-      <div class="card">
-        <h3>Test de Velocidad (20-40-60m)</h3>
+      <details class="card plegable"><summary><h3>Test de Velocidad (20-40-60m)</h3></summary>
         <p class="hint">Tiempos de cada jugador en los tramos de 20, 40 y 60 metros.</p>
         <button class="btn-primary" onclick="abrirModalTestFecha('cooper')" style="width:100%;margin-bottom:10px">+ Nueva fecha de test</button>
         <div id="testFechasList_cooper" class="list-simple"></div>
@@ -711,13 +739,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
             <tbody id="testFisicoBody_cooper"></tbody>
           </table>
         </div>
-      </div>
-
-      <div class="card">
-        <h3>Sorteo de equipos</h3>
-        <p class="hint">Marca quién ha venido al entrenamiento, elige cuántos equipos quieres y sortea. Puedes indicar parejas que no deben coincidir.</p>
-        <button class="btn-primary" style="width:100%" onclick="abrirSorteo()">Abrir sorteo</button>
-      </div>
+      </details>
 
       <div class="card">
         <h3>Pizarra táctica</h3>
@@ -789,12 +811,11 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
         <div class="dias-semana-grid" id="diasEntrenoGrid"></div>
       </div>
 
-      <div class="card">
-        <h3>Catálogo de motivos de multa</h3>
+      <details class="card plegable"><summary><h3>Catálogo de motivos de multa</h3></summary>
         <button class="btn-primary" onclick="compartirReglamentoPDF()" style="width:100%;margin-bottom:12px">📄 Compartir reglamento en PDF</button>
         <div id="catalogoList" class="list-simple"></div>
         <button class="btn-secondary" onclick="abrirModalMotivo()" style="width:100%">+ Añadir motivo</button>
-      </div>
+      </details>
 
       <div class="card">
         <div class="section-header" style="margin-bottom:10px">
@@ -802,6 +823,13 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
           <button class="btn-primary" onclick="abrirModalEntrenador()">+ Añadir</button>
         </div>
         <div id="entrenadoresList" class="list-simple"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header" style="margin-bottom:10px"><h3 style="margin:0">Rivales</h3><button class="btn-primary" onclick="anadirRival()">+ Rival</button></div>
+        <p class="hint">Toca un escudo para subir o cambiar la imagen. Los rivales de tus partidos aparecen solos.</p>
+        <div class="list-simple" id="rivalesList"></div>
+        <input type="file" id="rivalFile" accept="image/*" style="display:none" onchange="subirEscudoRival(event)">
       </div>
 
       <div class="card danger-zone">
@@ -816,7 +844,8 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="minutos">
+    <button class="nav-btn active" data-tab="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/></svg><span>Calendario</span></button>
+    <button class="nav-btn" data-tab="minutos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg>
       <span>Minutos</span>
     </button>
@@ -830,7 +859,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
     </button>
     <button class="nav-btn" data-tab="entrenamientos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>
-      <span>Entrenamientos</span>
+      <span>Entrenos</span>
     </button>
     <button class="nav-btn" data-tab="ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
@@ -879,7 +908,7 @@ input[type=color]{height:44px;padding:3px;cursor:pointer}
 
 <script>
 /* ===================== CONSTANTES Y ESTADO ===================== */
-const APP_VERSION = '26/12/2026 - 19:00 The Coach Box';
+const APP_VERSION = '27/12/2026 - 14:00 The Coach Box';
 const STORAGE_PREFIX = 'cdsp_cadeteA_';
 
 const FIREBASE_CONFIG = {
@@ -1046,7 +1075,7 @@ const FORMACIONES_POSICIONES = {
 
 let state = { jugadores:[], entrenadores:[], config:{...CONFIG_DEFAULT}, partidos:[], multas:[], catalogo:[], ejercicios:[], tests:[], ingresos:[], balonParado:[], tareas:[], gastos:[], congelaciones:[] };
 let currentSort = { key:'minutos', dir:'desc' };
-let minutosView = 'calendario';
+let minutosView = 'lista';
 let calFecha = new Date();
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -1398,6 +1427,84 @@ function renderAll(){
   renderTareasCard();
 }
 
+/* ===================== RIVALES Y MARCADOR ===================== */
+function listaRivales(){
+  const out = [];
+  const meter = (nombre, escudo) => {
+    if(!nombre) return;
+    const k = rivalClave(nombre) || normNombre(nombre);
+    const r = out.find(x => x.k === k);
+    if(!r) out.push({k, nombre, escudo: escudo || ''});
+  };
+  ((state.config && state.config.rivales) || []).forEach(r => meter(r.nombre, r.escudo));
+  state.partidos.forEach(p => meter(p.rival));
+  return out.sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+function escudoHtml(src){ return src ? `<img class="mk-escudo" src="${src}" alt="">` : '<span class="mk-escudo mk-vacio">🛡️</span>'; }
+function marcadorHtml(p){
+  const k = rivalClave(p.rival) || normNombre(p.rival || '');
+  const riv = listaRivales().find(x => x.k === k);
+  const res = parseResultado(p);
+  const nos = {n: nombreEquipo(), e: escudoActual(), g: res ? res.f : '–'};
+  const ellos = {n: p.rival || 'Rival', e: riv && riv.escudo, g: res ? res.c : '–'};
+  const [l, v] = p.local === false ? [ellos, nos] : [nos, ellos];
+  return `<div class="marcador">${escudoHtml(l.e)}<span class="mk-nombre">${escapeHtml(l.n)}</span><b>${l.g}</b><b>${v.g}</b><span class="mk-nombre der">${escapeHtml(v.n)}</span>${escudoHtml(v.e)}</div>`;
+}
+let rivalEditando = null;
+function renderRivales(){
+  const el = document.getElementById('rivalesList');
+  const l = listaRivales();
+  el.innerHTML = l.length ? l.map((r,i) => `<div class="list-row"><button type="button" class="mk-btn" aria-label="Cambiar escudo" onclick="elegirEscudoRival(${i})">${escudoHtml(r.escudo)}</button><span class="list-name">${escapeHtml(r.nombre)}</span></div>`).join('') : '<div class="empty-state"><p>Añade tu primer rival con «+ Rival».</p></div>';
+}
+function elegirEscudoRival(i){ rivalEditando = listaRivales()[i]; document.getElementById('rivalFile').click(); }
+async function guardarRival(nombre, escudo){
+  const l = state.config.rivales ? Object.values(state.config.rivales) : [];
+  const k = rivalClave(nombre) || normNombre(nombre);
+  const r = l.find(x => (rivalClave(x.nombre) || normNombre(x.nombre)) === k);
+  if(r){ if(escudo) r.escudo = escudo; } else l.push({nombre, escudo: escudo || ''});
+  state.config.rivales = l;
+  await saveKey(STORAGE_KEYS.config, state.config);
+  renderMinutosTab();
+}
+function anadirRival(){
+  openModal(`<h3>Nuevo rival</h3><input type="text" id="rivalNombre" placeholder="Nombre del club"><button class="btn-primary" style="width:100%;margin-top:10px" onclick="confirmarRival()">Añadir rival</button>`);
+}
+async function confirmarRival(){
+  const n = document.getElementById('rivalNombre').value.trim();
+  if(!n){ showToast('Escribe el nombre del club.'); return; }
+  closeModal(); await guardarRival(n);
+}
+async function subirEscudoRival(e){
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if(!f || !rivalEditando) return;
+  try{ await guardarRival(rivalEditando.nombre, await leerEscudo(f, 140)); showToast('Escudo guardado.'); }
+  catch(err){ showToast('No se pudo leer la imagen.'); }
+}
+
+/* ===================== BLOQUES DESPLEGABLES ===================== */
+const plAbiertos = new Set();
+function plClave(card, cab){
+  const panel = card.closest('.tab-panel').id;
+  return panel + '|' + (card.dataset.pid || (cab.matches('h3') ? cab : cab.querySelector('h3')).textContent.replace(/[0-9]+/g,'').trim());
+}
+function plAplicar(){
+  document.querySelectorAll('.tab-panel div.card:not(.plegable)').forEach(card => {
+    const cab = card.querySelector(':scope > .marcador, :scope > h3, :scope > .section-header');
+    if(!cab || (!cab.matches('.marcador, h3') && !cab.querySelector('h3'))) return;
+    card.classList.add('pl'); cab.classList.add('pl-cab');
+    card.classList.toggle('cerrada', !plAbiertos.has(plClave(card, cab)));
+  });
+}
+document.addEventListener('click', e => {
+  const cab = e.target.closest('.pl-cab');
+  if(!cab || e.target.closest('button, input, select, a, label')) return;
+  const clave = plClave(cab.parentElement, cab);
+  plAbiertos.has(clave) ? plAbiertos.delete(clave) : plAbiertos.add(clave);
+  plAplicar();
+});
+new MutationObserver(plAplicar).observe(document.querySelector('main'), {childList:true, subtree:true});
+plAplicar();
+
 /* ===================== UTILIDADES ===================== */
 function escapeHtml(str){
   if(str == null) return '';
@@ -1747,9 +1854,10 @@ function renderMinutosTab(){
       const formacionTxt = p.formacion ? ` · ${escapeHtml(p.formacion)}` : '';
       const amistosoTxt = p.competicion === 'Amistoso' ? ' · Amistoso (no cuenta en estadísticas)' : '';
       return `
-      <div class="card partido-card">
+      <div class="card partido-card" data-pid="${p.id}">
+        ${marcadorHtml(p)}
         <div class="partido-info">
-          <strong>${jornadaTxt}${escapeHtml(p.rival || 'Rival por definir')}${resultadoTxt}</strong>
+          <strong>${jornadaTxt}${escapeHtml(p.rival || 'Rival por definir')}</strong>
           <span class="muted">${formatDateShort(p.fecha)} · ${p.duracion} min · ${nConv} convocados${localTxt}${formacionTxt}${amistosoTxt}</span>
           ${(() => { if(p.resultado) return ''; const pv = partidoAnteriorContra(p.rival, p.fecha, p.id); return pv ? `<span class="muted small" style="display:block;margin-top:3px">↩ Último contra ellos (${formatDateShort(pv.fecha)}): ${pv.resultado ? `<span class="prev-res ${claseResultado(pv)}">${escapeHtml(pv.resultado)}</span>` : 'sin resultado'}${pv.notas ? ' · 📝 ' + escapeHtml(pv.notas.length > 70 ? pv.notas.slice(0, 70) + '…' : pv.notas) : ''}</span>` : ''; })()}
         </div>
@@ -1767,7 +1875,8 @@ function renderMinutosTab(){
       </div>`;
     }).join('');
   }
-  if(minutosView==='calendario') renderCalendario();
+  renderCalendario();
+  renderRivales();
   renderFichasGrid();
   renderTareasCard();
   renderTarjetasAviso();
@@ -2602,13 +2711,13 @@ function aplicarEscudo(){
   const v = document.getElementById('configEscudoImg'); if(v) v.src = escudoActual();
   const q = document.getElementById('configEscudoQuitar'); if(q) q.style.display = (state.config && state.config.escudo) ? '' : 'none';
 }
-function leerEscudo(file){
+function leerEscudo(file, max){
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = e => {
       const img = new Image();
       img.onload = () => {
-        const k = Math.min(1, 300 / Math.max(img.naturalWidth, img.naturalHeight));
+        const k = Math.min(1, (max || 300) / Math.max(img.naturalWidth, img.naturalHeight));
         const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
